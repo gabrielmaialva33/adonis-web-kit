@@ -63,7 +63,7 @@ Inertia, and both share one `package.json`, one type checker and one CI pipeline
   <tr>
     <td valign="top"><h3>📁 Files on five drivers</h3>Workspace-scoped upload, listing and owner-aware deletion on local disk, S3, DigitalOcean Spaces, Cloudflare R2 or Google Cloud Storage.</td>
     <td valign="top"><h3>🎨 79 UI components</h3>A Metronic (shadcn-style) library on Radix UI and Tailwind 4, plus an admin shell with sidebar, workspace switcher and theme toggle.</td>
-    <td valign="top"><h3>🧪 Tested end to end</h3>Japa unit, functional and Playwright browser suites against real PostgreSQL and Redis, Vitest for the frontend, OpenAPI assertions.</td>
+    <td valign="top"><h3>🧪 Tested end to end</h3>Japa unit, functional and Playwright browser suites against real PostgreSQL and Redis, Vitest for the frontend.</td>
   </tr>
 </table>
 
@@ -294,12 +294,12 @@ pnpm ace <command>    # any ace command, e.g. migration:fresh, db:seed, repl
 
 ## Testing
 
-| Suite          | Location                        | Runner                                 | Timeout |
-| :------------- | :------------------------------ | :------------------------------------- | :------ |
-| **unit**       | `tests/unit/**/*.spec.ts`       | Japa                                   | 2 s     |
-| **functional** | `tests/functional/**/*.spec.ts` | Japa + API client + OpenAPI assertions | 30 s    |
-| **browser**    | `tests/browser/**/*.spec.ts`    | Japa + Playwright                      | 60 s    |
-| **frontend**   | `inertia/**/*.test.{ts,tsx}`    | Vitest + Testing Library + MSW         | —       |
+| Suite          | Location                        | Runner                         | Timeout |
+| :------------- | :------------------------------ | :----------------------------- | :------ |
+| **unit**       | `tests/unit/**/*.spec.ts`       | Japa                           | 2 s     |
+| **functional** | `tests/functional/**/*.spec.ts` | Japa + API client              | 30 s    |
+| **browser**    | `tests/browser/**/*.spec.ts`    | Japa + Playwright              | 60 s    |
+| **frontend**   | `inertia/**/*.test.{ts,tsx}`    | Vitest + Testing Library + MSW | —       |
 
 The backend suites need PostgreSQL and Redis and **reset them**: the bootstrap runs migrations and seeders and flushes
 Redis. Point `.env.test` at disposable instances, never at a database you care about.

@@ -64,7 +64,7 @@ dividem um `package.json`, um type checker e um pipeline de CI.
   <tr>
     <td valign="top"><h3>📁 Arquivos em cinco drivers</h3>Upload, listagem e exclusão por dono dentro do workspace, em disco local, S3, DigitalOcean Spaces, Cloudflare R2 ou Google Cloud Storage.</td>
     <td valign="top"><h3>🎨 79 componentes de UI</h3>Biblioteca Metronic (estilo shadcn) sobre Radix UI e Tailwind 4, com painel de sidebar, seletor de workspace e troca de tema.</td>
-    <td valign="top"><h3>🧪 Testado de ponta a ponta</h3>Suítes Japa de unidade, funcionais e de navegador (Playwright) contra PostgreSQL e Redis reais, Vitest no frontend e asserções de OpenAPI.</td>
+    <td valign="top"><h3>🧪 Testado de ponta a ponta</h3>Suítes Japa de unidade, funcionais e de navegador (Playwright) contra PostgreSQL e Redis reais, Vitest no frontend.</td>
   </tr>
 </table>
 
@@ -297,12 +297,12 @@ pnpm ace <comando>    # qualquer comando do ace, ex.: migration:fresh, db:seed, 
 
 ## Testes
 
-| Suíte          | Onde                            | Runner                                       | Timeout |
-| :------------- | :------------------------------ | :------------------------------------------- | :------ |
-| **unit**       | `tests/unit/**/*.spec.ts`       | Japa                                         | 2 s     |
-| **functional** | `tests/functional/**/*.spec.ts` | Japa + cliente de API + asserções de OpenAPI | 30 s    |
-| **browser**    | `tests/browser/**/*.spec.ts`    | Japa + Playwright                            | 60 s    |
-| **frontend**   | `inertia/**/*.test.{ts,tsx}`    | Vitest + Testing Library + MSW               | —       |
+| Suíte          | Onde                            | Runner                         | Timeout |
+| :------------- | :------------------------------ | :----------------------------- | :------ |
+| **unit**       | `tests/unit/**/*.spec.ts`       | Japa                           | 2 s     |
+| **functional** | `tests/functional/**/*.spec.ts` | Japa + cliente de API          | 30 s    |
+| **browser**    | `tests/browser/**/*.spec.ts`    | Japa + Playwright              | 60 s    |
+| **frontend**   | `inertia/**/*.test.{ts,tsx}`    | Vitest + Testing Library + MSW | —       |
 
 As suítes do backend precisam de PostgreSQL e Redis e **zeram os dois**: o bootstrap roda migrations e seeders e limpa
 o Redis. Aponte o `.env.test` para instâncias descartáveis, nunca para um banco que importa.
