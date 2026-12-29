@@ -28,12 +28,12 @@ export default class SendVerificationEmailService {
     await user.save()
 
     try {
-      await mail.send(new VerifyEmailNotification(user, token))
+      await mail.sendLater(new VerifyEmailNotification(user, token))
       return true
     } catch (error) {
       HttpContext.get()?.logger.error(
         { error, userId: user.id },
-        'Failed to deliver email verification message'
+        'Failed to queue email verification message'
       )
       return false
     }

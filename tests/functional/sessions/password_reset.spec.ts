@@ -34,8 +34,8 @@ test.group('Password reset', (group) => {
       message: 'If an account exists for that email, a password reset link has been sent.',
     })
 
-    mails.assertSentCount(PasswordResetNotification, 1)
-    const notification = mails.sent()[0] as PasswordResetNotification
+    mails.assertQueuedCount(PasswordResetNotification, 1)
+    const notification = mails.queued()[0] as PasswordResetNotification
     const rawToken = notification.getResetToken()
 
     const stored = await PasswordResetToken.query().where('user_id', user.id).firstOrFail()
@@ -90,7 +90,7 @@ test.group('Password reset', (group) => {
     const refreshToken = signIn.body().auth.refresh_token as string
 
     await client.post('/api/v1/sessions/forgot-password').json({ email: user.email })
-    const notification = mails.sent()[0] as PasswordResetNotification
+    const notification = mails.queued()[0] as PasswordResetNotification
 
     const reset = await client.post('/api/v1/sessions/reset-password').json({
       token: notification.getResetToken(),
@@ -118,10 +118,10 @@ test.group('Password reset', (group) => {
     })
 
     await client.post('/api/v1/sessions/forgot-password').json({ email: user.email })
-    const first = (mails.sent()[0] as PasswordResetNotification).getResetToken()
+    const first = (mails.queued()[0] as PasswordResetNotification).getResetToken()
 
     await client.post('/api/v1/sessions/forgot-password').json({ email: user.email })
-    const second = (mails.sent()[1] as PasswordResetNotification).getResetToken()
+    const second = (mails.queued()[1] as PasswordResetNotification).getResetToken()
 
     const stale = await client.post('/api/v1/sessions/reset-password').json({
       token: first,
@@ -149,6 +149,6 @@ test.group('Password reset', (group) => {
     response.assertBodyContains({
       message: 'If an account exists for that email, a password reset link has been sent.',
     })
-    mails.assertSentCount(PasswordResetNotification, 0)
+    mails.assertQueuedCount(PasswordResetNotification, 0)
   })
 })

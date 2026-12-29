@@ -195,7 +195,7 @@ test.group('Authentication hardening', (group) => {
       .post('/api/v1/sessions/forgot-password')
       .json({ email: 'MIXED@example.com' })
     response15.assertStatus(202)
-    mails.assertSentCount(PasswordResetNotification, 1)
+    mails.assertQueuedCount(PasswordResetNotification, 1)
     const response16 = await client
       .post('/api/v1/sessions/sign-up')
       .header('Accept', 'application/json')

@@ -22,11 +22,11 @@ export default class RequestPasswordResetService {
     const { token, expiresAt } = await this.passwordResetTokenService.issue(user.id)
 
     try {
-      await mail.send(new PasswordResetNotification(user, token, expiresAt))
+      await mail.sendLater(new PasswordResetNotification(user, token, expiresAt))
     } catch (error) {
       HttpContext.get()?.logger.error(
         { error, userId: user.id },
-        'Failed to deliver password reset email'
+        'Failed to queue password reset email'
       )
     }
   }

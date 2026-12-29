@@ -3,9 +3,10 @@ import env from '#start/env'
 
 export default defineConfig({
   defaultConnection: {
-    host: env.get('QUEUE_REDIS_HOST'),
-    port: env.get('QUEUE_REDIS_PORT'),
-    password: env.get('QUEUE_REDIS_PASSWORD'),
+    host: env.get('QUEUE_REDIS_HOST') ?? env.get('REDIS_HOST'),
+    port: env.get('QUEUE_REDIS_PORT') ?? env.get('REDIS_PORT'),
+    password: env.get('QUEUE_REDIS_PASSWORD') ?? env.get('REDIS_PASSWORD'),
+    db: env.get('REDIS_DB', 0),
   },
 
   queue: {},

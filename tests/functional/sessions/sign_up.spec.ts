@@ -64,18 +64,18 @@ test.group('Sessions sign up', (group) => {
     assert.equal(payload.tenantId, workspaces[0].id)
   })
 
-  test('should keep a persisted registration successful when email delivery fails', async ({
+  test('should keep a persisted registration successful when the email cannot be queued', async ({
     client,
     assert,
     cleanup,
   }) => {
     const mutableMail = mail as unknown as {
-      send: typeof mail.send
+      sendLater: typeof mail.sendLater
     }
-    const originalSend = mutableMail.send
-    mutableMail.send = (() => Promise.reject(new Error('SMTP unavailable'))) as typeof mail.send
+    const originalSendLater = mutableMail.sendLater
+    mutableMail.sendLater = () => Promise.reject(new Error('Queue unavailable'))
     cleanup(() => {
-      mutableMail.send = originalSend
+      mutableMail.sendLater = originalSendLater
     })
 
     const response = await client.post('/api/v1/sessions/sign-up').json({

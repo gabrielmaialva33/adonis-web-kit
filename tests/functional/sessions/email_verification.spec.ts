@@ -32,8 +32,8 @@ test.group('Email verification', (group) => {
     assert.isFalse(response.body().email_verified)
     assert.isNull(response.body().email_verified_at)
 
-    mails.assertSentCount(VerifyEmailNotification, 1)
-    const sent = mails.sent()[0] as VerifyEmailNotification
+    mails.assertQueuedCount(VerifyEmailNotification, 1)
+    const sent = mails.queued()[0] as VerifyEmailNotification
     const rawToken = sent.getVerificationToken()
 
     const user = await User.findByOrFail('email', 'testverify@example.com')
@@ -164,9 +164,9 @@ test.group('Email verification', (group) => {
 
     response.assertStatus(200)
     response.assertBodyContains({ message: 'Verification email sent successfully' })
-    mails.assertSentCount(VerifyEmailNotification, 1)
+    mails.assertQueuedCount(VerifyEmailNotification, 1)
 
-    const sent = mails.sent()[0] as VerifyEmailNotification
+    const sent = mails.queued()[0] as VerifyEmailNotification
     const rawToken = sent.getVerificationToken()
 
     await user.refresh()
