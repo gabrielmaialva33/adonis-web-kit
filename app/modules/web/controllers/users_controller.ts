@@ -38,10 +38,11 @@ export default class InertiaUsersController {
     return inertia.render('users/create', {})
   }
 
-  async store({ request, response }: HttpContext) {
+  async store({ request, response, session }: HttpContext) {
     const payload = await request.validateUsing(createUserValidator)
     const createUserService = await app.container.make(CreateUserService)
-    await createUserService.run(payload)
+    const user = await createUserService.run(payload)
+    session.flash('success', `${user.full_name} can now sign in.`)
 
     return response.redirect().toPath('/users')
   }
@@ -53,7 +54,7 @@ export default class InertiaUsersController {
     return inertia.render('users/edit', { user })
   }
 
-  async update({ request, response, params, auth }: HttpContext) {
+  async update({ request, response, params, auth, session }: HttpContext) {
     const payload = await request.validateUsing(editUserValidator, {
       meta: {
         userId: params.id,
@@ -61,13 +62,15 @@ export default class InertiaUsersController {
     })
     const editUserService = await app.container.make(EditUserService)
     await editUserService.run(+params.id, payload, auth.user!.id)
+    session.flash('success', 'User updated.')
 
     return response.redirect().toPath('/users')
   }
 
-  async destroy({ response, params, auth }: HttpContext) {
+  async destroy({ response, params, auth, session }: HttpContext) {
     const deleteUserService = await app.container.make(DeleteUserService)
     await deleteUserService.run(+params.id, auth.user!.id)
+    session.flash('success', 'User deactivated.')
 
     return response.redirect().toPath('/users')
   }
