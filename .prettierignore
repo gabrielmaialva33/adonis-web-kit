@@ -25,3 +25,6 @@ tmp/
 
 # Cache
 .cache/
+
+# Plain-text emails: line breaks are part of the message
+resources/views/emails/workspace_invitation_text.edge
