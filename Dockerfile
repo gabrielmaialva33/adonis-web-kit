@@ -32,4 +32,5 @@ COPY pnpm-workspace.yaml ./
 RUN pnpm install --prod --frozen-lockfile
 EXPOSE 3333
 # Run pending migrations, then start the HTTP server (compiled ace is plain JS).
-CMD ["sh", "-c", "node ace.js migration:run --force && node bin/server.js"]
+# `exec` lets the server receive SIGTERM and shut down on its own.
+CMD ["sh", "-c", "node ace.js migration:run --force && exec node bin/server.js"]
