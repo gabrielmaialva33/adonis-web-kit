@@ -14,7 +14,7 @@
   "bugs": {
     "url": "https://github.com/gabrielmaialva33/adonis-web-kit/issues"
   },
-  "packageManager": "pnpm@11.22.0",
+  "packageManager": "pnpm@11.29.1",
   "engines": {
     "node": ">=24 <25",
     "pnpm": ">=11 <12"

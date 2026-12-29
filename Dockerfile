@@ -3,13 +3,13 @@
 # Multi-stage image to run the AdonisJS v7 app in a container (local/dev infra).
 # Build: `docker compose build` (or `docker build -t adonis-web-kit .`).
 #
-ARG NODE_VERSION=24.21.0
+ARG NODE_VERSION=24.24.0
 
 # --- Base: node + pnpm + toolchain for native modules (argon2, better-sqlite3) ---
 FROM node:${NODE_VERSION}-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=/pnpm:$PATH
-RUN corepack enable && corepack prepare pnpm@11.22.0 --activate
+RUN corepack enable && corepack prepare pnpm@11.29.1 --activate
 RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 make g++ \
   && rm -rf /var/lib/apt/lists/*

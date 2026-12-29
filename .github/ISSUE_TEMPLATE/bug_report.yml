@@ -28,7 +28,7 @@ body:
     attributes:
       label: Node.js version
       description: Output of node --version (the repository pin is in .nvmrc).
-      placeholder: v24.21.0
+      placeholder: v24.24.0
     validations:
       required: true
   - type: input
@@ -36,7 +36,7 @@ body:
     attributes:
       label: pnpm version
       description: Output of pnpm --version.
-      placeholder: 11.22.0
+      placeholder: 11.29.1
     validations:
       required: true
   - type: input

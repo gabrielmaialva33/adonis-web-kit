@@ -9,10 +9,10 @@ in a public issue or pull request. Contributions are made under the repository's
 ## Local setup
 
 1. Fork the repository and create a focused branch from `master`.
-2. Use the Node version pinned in [.nvmrc](.nvmrc): currently **24.21.0**. With nvm,
+2. Use the Node version pinned in [.nvmrc](.nvmrc): currently **24.24.0**. With nvm,
    run `nvm install` and `nvm use`. With Mise, prefix commands with
-   `mise exec node@24.21.0 --`.
-3. Install **pnpm 11**, preferably **11.22.0**, matching `packageManager` in
+   `mise exec node@24.24.0 --`.
+3. Install **pnpm 11**, preferably **11.29.1**, matching `packageManager` in
    [package.json](package.json). Install the locked dependencies:
 
    ```sh
@@ -126,7 +126,7 @@ pnpm build
 suites, so the unit coverage intentionally overlaps. `pnpm typecheck` checks both
 backend and frontend. The [CI workflow](.github/workflows/ci-cd.yml) runs lint,
 typecheck, all Japa suites, Vitest, and build against PostgreSQL/Redis services,
-with Node from `.nvmrc` and pnpm 11.22.0. Record exact results and any environment
+with Node from `.nvmrc` and pnpm 11.29.1. Record exact results and any environment
 limitation in your PR; an unrun check is not a passing check.
 
 Cap frontend workers on memory-constrained machines with
