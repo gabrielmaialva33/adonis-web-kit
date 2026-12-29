@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { UserAvatar } from '~/components/user_avatar'
-import type { Member, WorkspaceRole } from './types'
+import { ROLE_PHRASES, type Member, type WorkspaceRole } from './types'
 
 interface MemberItemProps {
   member: Member
@@ -24,12 +24,6 @@ interface MemberItemProps {
 }
 
 type Question = 'remove' | 'make-owner'
-
-const ARTICLES: Record<WorkspaceRole, string> = {
-  owner: 'an owner',
-  admin: 'an admin',
-  member: 'a member',
-}
 
 export function MemberItem({ member, isSelf, manageableRoles }: MemberItemProps) {
   const [question, setQuestion] = useState<Question | null>(null)
@@ -77,7 +71,7 @@ export function MemberItem({ member, isSelf, manageableRoles }: MemberItemProps)
                 onSelect={() => (role === 'owner' ? setQuestion('make-owner') : changeRole(role))}
               >
                 <UserCog aria-hidden />
-                Make {ARTICLES[role]}
+                Make {ROLE_PHRASES[role]}
               </DropdownMenuItem>
             ))}
             {otherRoles.length > 0 && <DropdownMenuSeparator />}

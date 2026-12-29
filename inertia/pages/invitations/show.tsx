@@ -3,6 +3,7 @@ import { FolderOpen, MailCheck, Users } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { FormAlert } from '~/components/forms/form_alert'
+import { ROLE_PHRASES, type WorkspaceRole } from '~/components/members'
 import { Button } from '~/components/ui/button'
 import { useApp } from '~/hooks/use_app'
 import { useAuth } from '~/hooks/use_auth'
@@ -12,7 +13,7 @@ interface InvitationPageProps {
   token: string
   invitation: {
     email: string
-    role: string
+    role: WorkspaceRole
     tenant_name: string
     invited_by: string | null
   } | null
@@ -41,7 +42,7 @@ export default function InvitationPage({ token, invitation }: InvitationPageProp
 
   if (invitation) {
     title = `Join ${invitation.tenant_name}`
-    subtitle = `${invitation.invited_by ?? 'Someone'} invited ${invitation.email} as ${invitation.role}.`
+    subtitle = `${invitation.invited_by ?? 'Someone'} invited ${invitation.email} to join as ${ROLE_PHRASES[invitation.role]}.`
 
     if (!user) {
       actions = (

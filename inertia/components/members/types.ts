@@ -24,6 +24,13 @@ export interface NewInvitation {
   email_queued: boolean
 }
 
+/** For sentences: "Make an admin". */
+export const ROLE_PHRASES: Record<WorkspaceRole, string> = {
+  owner: 'an owner',
+  admin: 'an admin',
+  member: 'a member',
+}
+
 export const ROLE_SUMMARIES: Record<WorkspaceRole, string> = {
   owner: 'Manages everyone, including owners and admins',
   admin: 'Invites people and removes members',

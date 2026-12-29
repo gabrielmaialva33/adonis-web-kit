@@ -64,7 +64,7 @@ export function InviteDialog({ open, onOpenChange, roles }: InviteDialogProps) {
               required
             />
             {roles.length > 1 ? (
-              <div className="space-y-2.5">
+              <div className="grid gap-3">
                 <Label id="invite-role">Role</Label>
                 <RadioGroup
                   aria-labelledby="invite-role"
