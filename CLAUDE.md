@@ -43,7 +43,8 @@ Package manager is **pnpm** (there is a `pnpm-workspace.yaml` with `allowBuilds`
 
 ### Development
 
-- `pnpm dev` - Start development server with HMR
+- `pnpm dev` - Start the development server with HMR and the queue worker (`dev:server`, `dev:queue`)
+- `pnpm ace user:promote <email> [--role=root]` - Give a role to a user, admin by default
 - `pnpm build` - Build application for production
 - `pnpm start` - Start production server (`node bin/server.js`)
 - `pnpm ace <cmd>` - Run any ace command (wraps `node --import=@poppinss/ts-exec ace.js`)
@@ -92,7 +93,7 @@ organized **by domain (modular)**, not by technical layer.
 - **Multi-tenancy**: N:N (users ↔ tenants via `user_tenants` pivot), JWT-carried active tenant
 - **Validation**: VineJS
 - **Testing**: Japa (backend) + Vitest (frontend)
-- **Queue**: Bull Queue (`@rlanz/bull-queue`, on bullmq 6 through an override in `pnpm-workspace.yaml`) with Redis
+- **Queue**: Bull Queue (`@rlanz/bull-queue`, on bullmq 6 through an override in `pnpm-workspace.yaml`) with Redis. Jobs live in `app/shared/jobs/`; `mail.sendLater()` goes through it, so notifications must pass plain values to their views
 - **Cache**: `@adonisjs/redis` directly (permission cache in `permission_cache_service`)
 
 ### Project Structure

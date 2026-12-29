@@ -11,7 +11,7 @@ Adonis generators target the framework's default layout, which this repository d
 ## Build, Test, and Development Commands
 
 - `pnpm install --frozen-lockfile` installs the locked dependency graph using pnpm.
-- `pnpm dev` starts the application and Vite with HMR; PostgreSQL and Redis must be available.
+- `pnpm dev` starts the application, Vite with HMR and the queue worker; PostgreSQL and Redis must be available.
 - `pnpm ace migration:run` applies pending migrations; `pnpm ace db:seed` loads seed data.
 - `pnpm build` creates the production backend and frontend bundles.
 - `pnpm typecheck && pnpm lint` checks both TypeScript projects and ESLint rules.
