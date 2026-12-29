@@ -3,6 +3,7 @@ import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import Tenant from '#modules/tenants/models/tenant'
 import User from '#modules/users/models/user'
 
+/** Seeders run in file name order: this one has to come after `user_seeder`. */
 export default class extends BaseSeeder {
   // Dev only: keeps the test database clean (the test setup also runs seeders,
   // and a persistent default tenant would leak across global-transaction tests).
