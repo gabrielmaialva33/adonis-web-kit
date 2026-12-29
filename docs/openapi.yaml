@@ -219,6 +219,25 @@ components:
           type: string
           enum: [owner, admin, member]
 
+    TenantMember:
+      type: object
+      required: [id, full_name, email, role, joined_at]
+      properties:
+        id:
+          type: integer
+          description: The user id
+        full_name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [owner, admin, member]
+        joined_at:
+          type: string
+          format: date-time
+
     FileListItem:
       type: object
       required: [id, client_name, file_name, file_size, file_type, file_category, url, owner]
@@ -966,6 +985,279 @@ paths:
           description: Invalid tenant id
         '403':
           $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/tenants/members:
+    get:
+      operationId: listTenantMembers
+      summary: List the members of the active workspace
+      description: Owners first, then admins, then members. Every member can read the list.
+      tags:
+        - Tenants
+      parameters:
+        - $ref: '#/components/parameters/tenantHeader'
+        - $ref: '#/components/parameters/pageParam'
+        - $ref: '#/components/parameters/perPageParam'
+      responses:
+        '200':
+          description: Members retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                      perPage:
+                        type: integer
+                      currentPage:
+                        type: integer
+                      lastPage:
+                        type: integer
+                      firstPage:
+                        type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TenantMember'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/tenants/members/{id}:
+    patch:
+      operationId: updateTenantMember
+      summary: Change the role of a member
+      description: Owners only. The last owner of a workspace cannot be demoted. `id` is the user id.
+      tags:
+        - Tenants
+      parameters:
+        - $ref: '#/components/parameters/pathId'
+        - $ref: '#/components/parameters/tenantHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [owner, admin, member]
+      responses:
+        '200':
+          description: Role changed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  role:
+                    type: string
+                    enum: [owner, admin, member]
+        '400':
+          description: The workspace would be left without an owner
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+    delete:
+      operationId: removeTenantMember
+      summary: Remove a member, or leave the workspace
+      description: Owners remove anyone and admins remove plain members. Anyone can pass their own user id to leave, except the last owner.
+      tags:
+        - Tenants
+      parameters:
+        - $ref: '#/components/parameters/pathId'
+        - $ref: '#/components/parameters/tenantHeader'
+      responses:
+        '204':
+          description: Member removed
+        '400':
+          description: The workspace would be left without an owner
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/tenants/invitations:
+    get:
+      operationId: listTenantInvitations
+      summary: List pending invitations
+      description: Owners and admins only. The links themselves cannot be read back.
+      tags:
+        - Tenants
+      parameters:
+        - $ref: '#/components/parameters/tenantHeader'
+      responses:
+        '200':
+          description: Invitations retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        email:
+                          type: string
+                          format: email
+                        role:
+                          type: string
+                          enum: [admin, member]
+                        invited_by:
+                          type: string
+                          nullable: true
+                        expires_at:
+                          type: string
+                          format: date-time
+                        is_expired:
+                          type: boolean
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+    post:
+      operationId: inviteTenantMember
+      summary: Invite someone to the active workspace
+      description: >-
+        Emails a single-use link that expires in 7 days and returns the same link, which is shown only here. Inviting the
+        same address again replaces its link, role and expiry. Admins invite members; only owners invite admins.
+      tags:
+        - Tenants
+      parameters:
+        - $ref: '#/components/parameters/tenantHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                role:
+                  type: string
+                  enum: [admin, member]
+      responses:
+        '201':
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  invitation:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      email:
+                        type: string
+                        format: email
+                      role:
+                        type: string
+                        enum: [admin, member]
+                      expires_at:
+                        type: string
+                        format: date-time
+                  url:
+                    type: string
+                    format: uri
+                  email_queued:
+                    type: boolean
+                    description: False when the email could not be queued. The link works either way.
+        '400':
+          description: The person is already in the workspace
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          description: Too many invitations in the last hour
+
+  /api/v1/tenants/invitations/{id}:
+    delete:
+      operationId: revokeTenantInvitation
+      summary: Revoke a pending invitation
+      description: Owners revoke any invitation; admins revoke the ones for plain members.
+      tags:
+        - Tenants
+      parameters:
+        - $ref: '#/components/parameters/pathId'
+        - $ref: '#/components/parameters/tenantHeader'
+      responses:
+        '204':
+          description: Invitation revoked
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/tenants/invitations/accept:
+    post:
+      operationId: acceptTenantInvitation
+      summary: Accept an invitation
+      description: The authenticated account must have the invited email address. Returns a token pair carrying the joined workspace.
+      tags:
+        - Tenants
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  description: The last segment of the invitation link
+      responses:
+        '200':
+          description: Workspace joined
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tenant:
+                    $ref: '#/components/schemas/Tenant'
+                  auth:
+                    $ref: '#/components/schemas/AuthTokens'
+        '400':
+          description: The invitation expired, was revoked or was already used
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
   /api/v1/users:
     get:
