@@ -6,6 +6,7 @@ const ROLE_VARIANTS: Record<string, BadgeProps['variant']> = {
   admin: 'primary',
   editor: 'info',
   user: 'success',
+  owner: 'warning',
 }
 
 interface RoleBadgeProps {

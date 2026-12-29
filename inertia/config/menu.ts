@@ -1,5 +1,6 @@
 import {
   Blocks,
+  Contact,
   FolderOpen,
   KeyRound,
   LayoutDashboard,
@@ -43,6 +44,7 @@ export const MENU: MenuGroup[] = [
         permission: 'dashboard.read',
       },
       { title: 'Files', href: '/files', icon: FolderOpen, permission: 'files.list' },
+      { title: 'Members', href: '/members', icon: Contact },
     ],
   },
   {
