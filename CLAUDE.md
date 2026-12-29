@@ -92,8 +92,8 @@ organized **by domain (modular)**, not by technical layer.
 - **Multi-tenancy**: N:N (users ↔ tenants via `user_tenants` pivot), JWT-carried active tenant
 - **Validation**: VineJS
 - **Testing**: Japa (backend) + Vitest (frontend)
-- **Queue**: Bull Queue (`@rlanz/bull-queue`) with Redis
-- **Cache**: `@adonisjs/cache` backed by Redis
+- **Queue**: Bull Queue (`@rlanz/bull-queue`, on bullmq 6 through an override in `pnpm-workspace.yaml`) with Redis
+- **Cache**: `@adonisjs/redis` directly (permission cache in `permission_cache_service`)
 
 ### Project Structure
 
@@ -149,7 +149,7 @@ Each module owns its slice end to end. A module typically wires
 - **auth.ts**: 4 guards — `jwt` (default, cookie-based custom guard from `#shared/jwt`), `api` (access tokens), `web` (session), `basicAuth`
 - **database.ts**: `DB_CONNECTION` selects `postgres` (default) or `sqlite`
 - **drive.ts**: file storage (`DRIVE_DISK`: fs / s3 / spaces / r2 / gcs)
-- **mail.ts**, **redis.ts**, **cache.ts**, **limiter.ts**, **queue.ts**, **inertia.ts**, etc.
+- **mail.ts**, **redis.ts**, **limiter.ts**, **queue.ts**, **inertia.ts**, etc.
 
 ### Multi-Tenancy
 
@@ -223,7 +223,7 @@ Three Japa suites are configured in `adonisrc.ts`:
 - **browser**: `tests/browser/**/*.spec.ts` (60s timeout, Playwright via `@japa/browser-client`)
 
 Frontend tests run under **Vitest** (`pnpm test:ui`) with Testing Library + jsdom + MSW.
-Japa is wired with the API client and OpenAPI assertion support. Tests need Postgres + Redis.
+Japa is wired with the API client and Playwright. Tests need Postgres + Redis.
 
 ### Import Aliases
 
