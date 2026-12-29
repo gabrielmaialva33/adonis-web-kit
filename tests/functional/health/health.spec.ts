@@ -1,3 +1,4 @@
+import db from '@adonisjs/lucid/services/db'
 import { test } from '@japa/runner'
 
 test.group('Health check', () => {
@@ -42,6 +43,24 @@ test.group('Health check', () => {
   test('should be accessible without authentication', async ({ client }) => {
     const response = await client.get('/api/v1/health')
 
+    response.assertStatus(200)
+  })
+
+  test('should stay healthy when other clients use the same database server', async ({
+    client,
+    cleanup,
+  }) => {
+    const { config } = db.manager.get('postgres')!
+    db.manager.add('neighbors', { ...config, pool: { min: 0, max: 20 } } as typeof config)
+    cleanup(() => db.manager.close('neighbors', true))
+
+    await Promise.all(
+      Array.from({ length: 20 }, () =>
+        db.connection('neighbors').rawQuery('select pg_sleep(0.2)').exec()
+      )
+    )
+
+    const response = await client.get('/api/v1/health')
     response.assertStatus(200)
   })
 })

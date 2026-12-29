@@ -23,5 +23,14 @@ export const healthChecks = new HealthChecks().register([
 
   new RedisCheck(redis.connection()),
   new DbCheck(db.connection()),
-  new DbConnectionCountCheck(db.connection()),
+
+  /**
+   * PostgreSQL counts every client of the server here, other apps and replicas
+   * included, so the stock limit of 15 answered 503 on a healthy instance. Warn
+   * near the default `max_connections` of 100 and never fail: once connections
+   * really run out, the check above is the one that breaks.
+   */
+  new DbConnectionCountCheck(db.connection())
+    .warnWhenExceeds(80)
+    .failWhenExceeds(Number.POSITIVE_INFINITY),
 ])
