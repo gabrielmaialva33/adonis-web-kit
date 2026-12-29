@@ -2,8 +2,8 @@ import { renderToString } from 'react-dom/server'
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react'
 import type { RenderInertiaSsrApp } from '@adonisjs/inertia/types'
 
-import { ThemeProvider } from '~/providers/theme_provider'
-import { QueryProvider } from '~/providers/query_provider'
+import { Root } from './root'
+import { pageTitle } from './page_title'
 
 /**
  * Inertia's own page shape, pulled from `createInertiaApp` so we don't have to
@@ -22,6 +22,7 @@ const render: RenderInertiaSsrApp = (page) => {
      */
     page: { rememberedState: {}, ...page } as PaginaInertia,
     render: renderToString,
+    title: pageTitle,
     resolve: (name) => {
       const paginas = import.meta.glob<{ default: ResolvedComponent }>('../pages/**/*.tsx', {
         eager: true,
@@ -30,11 +31,9 @@ const render: RenderInertiaSsrApp = (page) => {
       return paginas[`../pages/${name}.tsx`].default
     },
     setup: ({ App, props }) => (
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-        <QueryProvider>
-          <App {...props} />
-        </QueryProvider>
-      </ThemeProvider>
+      <Root>
+        <App {...props} />
+      </Root>
     ),
   })
 }
