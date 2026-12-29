@@ -17,6 +17,7 @@ const InertiaUsersController = () => import('#modules/web/controllers/users_cont
 const InertiaFilesController = () => import('#modules/web/controllers/files_controller')
 const InertiaTenantController = () => import('#modules/web/controllers/tenant_controller')
 const InertiaMembersController = () => import('#modules/web/controllers/members_controller')
+const InertiaInvitationsController = () => import('#modules/web/controllers/invitations_controller')
 const InertiaRolesController = () => import('#modules/web/controllers/roles_controller')
 const InertiaPermissionsController = () => import('#modules/web/controllers/permissions_controller')
 const InertiaSettingsController = () => import('#modules/web/controllers/settings_controller')
@@ -69,6 +70,8 @@ router
     }
   })
   .as('home')
+
+router.get('/invitations/:token', [InertiaInvitationsController, 'show']).as('invitations.show')
 
 router
   .group(() => {
@@ -206,6 +209,10 @@ router
       })
       .prefix('/members')
       .use(middleware.tenant({ required: true }))
+
+    router
+      .post('/invitations/:token/accept', [InertiaInvitationsController, 'accept'])
+      .as('invitations.accept')
 
     router
       .get('/roles', [InertiaRolesController, 'index'])

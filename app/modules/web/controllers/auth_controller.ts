@@ -12,14 +12,15 @@ import {
 } from '#modules/auth/validators/session_validator'
 import IRole from '#modules/roles/interfaces/role_interface'
 import { createUserValidator, signInValidator } from '#modules/users/validators/users_validator'
+import PendingInvitationSession from '#modules/web/services/pending_invitation_session'
 
 export default class InertiaAuthController {
-  async showLogin({ inertia }: HttpContext) {
-    return inertia.render('auth/login', {})
+  async showLogin({ inertia, session }: HttpContext) {
+    return inertia.render('auth/login', { email: PendingInvitationSession.email(session) })
   }
 
-  async showRegister({ inertia }: HttpContext) {
-    return inertia.render('auth/register', {})
+  async showRegister({ inertia, session }: HttpContext) {
+    return inertia.render('auth/register', { email: PendingInvitationSession.email(session) })
   }
 
   async showForgotPassword({ inertia }: HttpContext) {
@@ -73,7 +74,7 @@ export default class InertiaAuthController {
         .use('jwt')
         .generate(result.user, result.activeTenantId ? { tenantId: result.activeTenantId } : {})
 
-      return response.redirect('/dashboard')
+      return response.redirect(PendingInvitationSession.pullPath(session))
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Invalid credentials'
       session.flashInputErrors({ general: message })
@@ -104,7 +105,7 @@ export default class InertiaAuthController {
       )
       AuthEventService.emitLoginSucceeded(user, 'password', isAdmin, ctx)
 
-      return response.redirect('/dashboard')
+      return response.redirect(PendingInvitationSession.pullPath(session))
     } catch (error) {
       // Field errors belong to the exception handler, which flashes them per field.
       if (error && typeof error === 'object' && 'messages' in error) throw error
