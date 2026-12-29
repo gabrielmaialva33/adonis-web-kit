@@ -1,6 +1,7 @@
 import { args, BaseCommand, flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 
+import NotFoundException from '#exceptions/not_found_exception'
 import IRole from '#modules/roles/interfaces/role_interface'
 import PromoteUserService from '#modules/roles/services/promote_user_service'
 
@@ -31,6 +32,7 @@ export default class PromoteUser extends BaseCommand {
       const { user, role } = await service.run(this.email, slug)
       this.logger.success(`${user.email} now has the ${role.name} role`)
     } catch (error) {
+      if (!(error instanceof NotFoundException)) throw error
       this.logger.error(error.message)
       this.exitCode = 1
     }
