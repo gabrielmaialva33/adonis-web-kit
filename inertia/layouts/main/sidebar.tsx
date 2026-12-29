@@ -22,7 +22,7 @@ function Navigation() {
   return (
     <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-4">
       {groups.map((group) => (
-        <div key={group.scope} className="mt-5 first:mt-2">
+        <div key={group.scope} className="mt-5 first:mt-3">
           <p className="mb-1.5 px-3 text-xs font-medium text-muted-foreground rail:sr-only">
             {group.label}
           </p>

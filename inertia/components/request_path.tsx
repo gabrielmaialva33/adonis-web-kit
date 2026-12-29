@@ -13,22 +13,22 @@ const STEPS: Step[] = [
   {
     name: 'Session',
     check: 'Verifies the signed access cookie',
-    result: 'Marina Costa',
-    otherwise: 'sign in',
+    result: 'Marina Souza',
+    otherwise: 'or sends you to sign in',
   },
   {
     name: 'Workspace',
     check: 'Confirms membership in the active workspace',
     result: 'Acme Studio',
-    otherwise: '403',
+    otherwise: 'or answers 403',
   },
   {
     name: 'Permission',
     check: 'Looks up files.list in the cached grants',
     result: 'Granted',
-    otherwise: '403',
+    otherwise: 'or answers 403',
   },
-  { name: 'Query', check: 'Reads only rows with that tenant_id', result: '8 files' },
+  { name: 'Query', check: 'Reads only rows with that tenant_id', result: '6 files' },
 ]
 
 /** One request, followed from the browser to the query. */
@@ -60,7 +60,7 @@ export function RequestPath() {
               </div>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {check}
-                {otherwise && <>, or answers with {otherwise}</>}
+                {otherwise && `, ${otherwise}`}
               </p>
             </div>
           </li>

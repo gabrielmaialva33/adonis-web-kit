@@ -115,8 +115,6 @@
   }
 
   html {
-    /* Keeps the page from shifting sideways between short and long screens. */
-    scrollbar-gutter: stable;
     scrollbar-color: color-mix(in srgb, var(--muted-foreground) 45%, transparent) transparent;
   }
 

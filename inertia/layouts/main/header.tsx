@@ -17,6 +17,7 @@ import { UserAvatar } from '~/components/user_avatar'
 import { locate } from '~/config/menu'
 import { useAuth } from '~/hooks/use_auth'
 import { useSidebar } from '~/hooks/use_sidebar'
+import { cn } from '~/lib/utils'
 import { SidebarContent } from './sidebar'
 
 function MobileMenu() {
@@ -67,9 +68,19 @@ function Breadcrumb() {
           const last = index === crumbs.length - 1
           return (
             <Fragment key={crumb.title}>
-              {index > 0 && <ChevronRight className="size-3.5 shrink-0" aria-hidden />}
+              {index > 0 && (
+                <ChevronRight
+                  className={cn('size-3.5 shrink-0', index === 1 && page && 'max-sm:hidden')}
+                  aria-hidden
+                />
+              )}
               <li
-                className={last ? 'truncate font-medium text-foreground' : 'truncate'}
+                className={cn(
+                  'truncate',
+                  last && 'font-medium text-foreground',
+                  // Three levels do not fit a phone; the scope is the one to spare.
+                  index === 0 && page && 'max-sm:hidden'
+                )}
                 aria-current={last ? 'page' : undefined}
               >
                 {crumb.href ? (
