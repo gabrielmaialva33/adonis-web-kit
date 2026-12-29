@@ -1,70 +1,36 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ThemeToggle } from '~/components/theme/theme_toggle'
 import { render } from '~/tests/test_utils'
 
-// Mock the useTheme hook
-vi.mock('~/hooks/use_theme', () => ({
-  useTheme: vi.fn(() => ({
-    theme: 'light',
-    setTheme: vi.fn(),
-    systemTheme: 'light',
-    themes: ['light', 'dark', 'system'],
-    isDark: false,
-    isLight: true,
-    toggle: vi.fn(),
-  })),
-}))
+const mocks = vi.hoisted(() => ({ setTheme: vi.fn() }))
 
-// Mock the radix-ui dropdown menu
-vi.mock('@radix-ui/react-dropdown-menu', () => ({
-  DropdownMenu: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="dropdown-menu">{children}</div>
-  ),
-  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="dropdown-trigger">{children}</div>
-  ),
-  DropdownMenuContent: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="dropdown-content">{children}</div>
-  ),
-  DropdownMenuItem: ({
-    children,
-    onClick,
-  }: {
-    children: React.ReactNode
-    onClick?: () => void
-  }) => (
-    <button data-testid="dropdown-item" onClick={onClick}>
-      {children}
-    </button>
-  ),
+vi.mock('next-themes', async (original) => ({
+  ...(await original<typeof import('next-themes')>()),
+  useTheme: () => ({ theme: 'light', setTheme: mocks.setTheme }),
 }))
 
 describe('ThemeToggle', () => {
-  beforeEach(() => {
-    // Clear all mocks before each test
-    vi.clearAllMocks()
-  })
+  beforeEach(() => vi.clearAllMocks())
 
-  it('renders the theme toggle button', () => {
-    render(<ThemeToggle />)
-
-    // Check if the button is rendered
-    expect(screen.getByTestId('dropdown-trigger')).toBeInTheDocument()
-    expect(screen.getByText('Toggle theme')).toBeInTheDocument()
-  })
-
-  it('renders the theme options when clicked', async () => {
+  it('offers the three themes and marks the current one', async () => {
     const { user } = render(<ThemeToggle />)
 
-    // Click the theme toggle button
-    await user.click(screen.getByTestId('dropdown-trigger'))
+    await user.click(screen.getByRole('button', { name: 'Change theme' }))
 
-    // Check if the dropdown content is rendered with theme options
-    expect(screen.getByTestId('dropdown-content')).toBeInTheDocument()
-    expect(screen.getAllByTestId('dropdown-item')).toHaveLength(3)
-    expect(screen.getByText('Light')).toBeInTheDocument()
-    expect(screen.getByText('Dark')).toBeInTheDocument()
-    expect(screen.getByText('System')).toBeInTheDocument()
+    expect(screen.getAllByRole('menuitem')).toHaveLength(3)
+    expect(screen.getByRole('menuitem', { name: /Light/ })).toContainElement(
+      screen.getByLabelText('Current theme')
+    )
+  })
+
+  it('applies the chosen theme', async () => {
+    const { user } = render(<ThemeToggle />)
+
+    await user.click(screen.getByRole('button', { name: 'Change theme' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Dark' }))
+
+    expect(mocks.setTheme).toHaveBeenCalledWith('dark')
   })
 })

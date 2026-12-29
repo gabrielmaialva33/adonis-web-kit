@@ -4,7 +4,10 @@ import { screen } from '@testing-library/react'
 import { LoginForm } from '~/components/auth/login_form'
 import { render } from '~/tests/test_utils'
 
-const { mockPost } = vi.hoisted(() => ({ mockPost: vi.fn() }))
+const { mockPost, page } = vi.hoisted(() => ({
+  mockPost: vi.fn(),
+  page: { props: {} as Record<string, unknown> },
+}))
 
 // Mock the inertia useForm hook with real local state so the controlled
 // inputs actually update when the user types (the previous static mock left
@@ -12,6 +15,7 @@ const { mockPost } = vi.hoisted(() => ({ mockPost: vi.fn() }))
 vi.mock('@inertiajs/react', async () => {
   const React = await import('react')
   return {
+    usePage: () => page,
     Link: ({
       href,
       children,
@@ -37,6 +41,7 @@ vi.mock('@inertiajs/react', async () => {
 describe('LoginForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    page.props = {}
   })
 
   it('renders the login form with all fields', () => {
@@ -72,5 +77,19 @@ describe('LoginForm', () => {
     await user.click(screen.getByRole('button', { name: /Sign in/i }))
 
     expect(mockPost).toHaveBeenCalledWith('/login')
+  })
+
+  it('says why the sign in was refused', () => {
+    page.props = { errors: { general: 'Invalid credentials' } }
+    render(<LoginForm />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid credentials')
+  })
+
+  it('confirms a password reset', () => {
+    page.props = { flash: { success: 'Password updated.' } }
+    render(<LoginForm />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Password updated.')
   })
 })
