@@ -1,34 +1,32 @@
 import { Head, Link } from '@inertiajs/react'
-import {
-  ArrowUpRight,
-  Building2,
-  FileText,
-  ShieldCheck,
-  Users,
-  type LucideIcon,
-} from 'lucide-react'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis } from 'recharts'
+import { Plus, Users } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis } from 'recharts'
 
-import { MainLayout } from '~/layouts'
+import { DateTime } from '~/components/date_time'
+import { EmptyState } from '~/components/empty_state'
+import { PageHeader } from '~/components/page_header'
+import { RoleBadge } from '~/components/role_badge'
+import { Button } from '~/components/ui/button'
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardHeading,
   CardTitle,
   CardToolbar,
 } from '~/components/ui/card'
-import { Button } from '~/components/ui/button'
-import { Badge } from '~/components/ui/badge'
-import { Avatar, AvatarFallback } from '~/components/ui/avatar'
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from '~/components/ui/chart'
-import { PageHeader } from '~/components/page_header'
+import { UserAvatar } from '~/components/user_avatar'
 import { useAuth } from '~/hooks/use_auth'
+import { MainLayout } from '~/layouts'
+import { formatNumber, pluralize } from '~/lib/format'
 
 interface DashboardStats {
   totals: { users: number; tenants: number; files: number; roles: number }
@@ -47,224 +45,189 @@ interface DashboardPageProps {
 }
 
 const chartConfig = {
-  users: { label: 'New users', color: 'var(--color-primary)' },
+  users: { label: 'New people', color: 'var(--chart-1)' },
 } satisfies ChartConfig
 
-function initialsOf(name: string) {
-  return name
-    .split(' ')
-    .map((part) => part.charAt(0))
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-}
-
-function formatDate(iso: string | null) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-}
-
-function StatCard({
-  title,
-  value,
-  icon: Icon,
-  href,
-}: {
-  title: string
+interface Metric {
+  label: string
   value: number
-  icon: LucideIcon
-  href?: string
-}) {
+  link?: { href: string; label: string }
+}
+
+function Metrics({ items }: { items: Metric[] }) {
   return (
     <Card>
-      <CardContent className="flex items-center justify-between">
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
-          <p className="text-2xl font-semibold tracking-tight">{value.toLocaleString()}</p>
-          {href && (
-            <Link
-              href={href}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+      {/* The 1px gaps over the border color draw the dividers in every grid shape. */}
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border lg:grid-cols-4">
+        {items.map(({ label, value, link }) => (
+          <div key={label} className="flex flex-col bg-card p-5">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="mt-1 text-3xl font-semibold tracking-tight">{formatNumber(value)}</dd>
+            {link && (
+              <dd className="mt-3">
+                <Link
+                  href={link.href}
+                  className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {link.label}
+                </Link>
+              </dd>
+            )}
+          </div>
+        ))}
+      </dl>
+    </Card>
+  )
+}
+
+function GrowthCard({ signups }: { signups: DashboardStats['signups'] }) {
+  const joined = signups.reduce((total, { users }) => total + users, 0)
+
+  return (
+    <Card className="lg:col-span-3">
+      <CardHeader className="py-4">
+        <CardHeading>
+          <CardTitle>New people per month</CardTitle>
+          <CardDescription>
+            {pluralize(joined, 'person', 'people')} joined in the last {signups.length} months
+          </CardDescription>
+        </CardHeading>
+      </CardHeader>
+      <CardContent>
+        <ChartContainer config={chartConfig} className="aspect-auto h-72 w-full">
+          <BarChart data={signups} margin={{ top: 24, left: 0, right: 0 }} accessibilityLayer>
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={10} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <Bar
+              dataKey="users"
+              fill="var(--color-users)"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={48}
+              isAnimationActive={false}
             >
-              View all <ArrowUpRight className="size-3" />
-            </Link>
-          )}
-        </div>
-        <div className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <Icon className="size-5" />
-        </div>
+              <LabelList
+                dataKey="users"
+                position="top"
+                offset={8}
+                className="fill-foreground font-medium"
+              />
+            </Bar>
+          </BarChart>
+        </ChartContainer>
+      </CardContent>
+    </Card>
+  )
+}
+
+function RecentPeopleCard({
+  people,
+  action,
+}: {
+  people: DashboardStats['recentUsers']
+  action?: ReactNode
+}) {
+  return (
+    <Card className="lg:col-span-2">
+      <CardHeader className="py-4">
+        <CardHeading>
+          <CardTitle>Recent people</CardTitle>
+          <CardDescription>The latest to join this workspace</CardDescription>
+        </CardHeading>
+        {action && <CardToolbar>{action}</CardToolbar>}
+      </CardHeader>
+      <CardContent className="p-0">
+        {people.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="Nobody here yet"
+            description="People show up here as soon as they join the workspace."
+          />
+        ) : (
+          <ul className="divide-y">
+            {people.map((person) => (
+              <li key={person.id} className="flex items-center gap-3 px-5 py-3">
+                <UserAvatar name={person.full_name} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{person.full_name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{person.email}</p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  {person.roles[0] && <RoleBadge role={person.roles[0]} />}
+                  <DateTime value={person.created_at} className="text-xs text-muted-foreground" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </CardContent>
     </Card>
   )
 }
 
 export default function DashboardPage({ stats }: DashboardPageProps) {
-  const { user, activeTenant, can } = useAuth()
-  const canListUsers = can('users.list')
+  const { activeTenant, can } = useAuth()
+  const { totals } = stats
 
   return (
-    <MainLayout>
+    <div className="space-y-6">
       <Head title="Dashboard" />
 
-      <div className="space-y-6">
-        <PageHeader
-          title={`Welcome back, ${user?.full_name ?? 'there'}`}
-          description={
-            activeTenant
-              ? `You're working in ${activeTenant.name}.`
-              : 'Join an active workspace to see tenant-scoped activity.'
-          }
-          actions={
-            can('users.create') ? (
+      <PageHeader
+        title="Dashboard"
+        description={
+          activeTenant
+            ? `People and files in ${activeTenant.name}.`
+            : 'Create a workspace to see its people and files here.'
+        }
+        actions={
+          can('users.create') && (
+            <Button asChild>
               <Link href="/users/create">
-                <Button variant="primary">Add user</Button>
+                <Plus aria-hidden />
+                New user
               </Link>
-            ) : undefined
+            </Button>
+          )
+        }
+      />
+
+      <Metrics
+        items={[
+          { label: 'People in this workspace', value: totals.users },
+          {
+            label: 'Files in this workspace',
+            value: totals.files,
+            link: can('files.list') ? { href: '/files', label: 'Open files' } : undefined,
+          },
+          {
+            label: 'Workspaces you belong to',
+            value: totals.tenants,
+            link: { href: '/settings?tab=workspaces', label: 'Manage workspaces' },
+          },
+          {
+            label: 'Roles in the application',
+            value: totals.roles,
+            link: can('roles.list') ? { href: '/roles', label: 'Review roles' } : undefined,
+          },
+        ]}
+      />
+
+      <div className="grid items-start gap-6 lg:grid-cols-5">
+        <GrowthCard signups={stats.signups} />
+        <RecentPeopleCard
+          people={stats.recentUsers}
+          action={
+            can('users.list') && (
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/users">All users</Link>
+              </Button>
+            )
           }
         />
-
-        {/* Stats */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            title="Workspace users"
-            value={stats.totals.users}
-            icon={Users}
-            href={canListUsers ? '/users' : undefined}
-          />
-          <StatCard title="My workspaces" value={stats.totals.tenants} icon={Building2} />
-          <StatCard
-            title="Workspace files"
-            value={stats.totals.files}
-            icon={FileText}
-            href={can('files.list') ? '/files' : undefined}
-          />
-          <StatCard
-            title="Global roles"
-            value={stats.totals.roles}
-            icon={ShieldCheck}
-            href={can('roles.list') ? '/roles' : undefined}
-          />
-        </div>
-
-        {/* Charts */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardHeading>
-                <CardTitle>New workspace users</CardTitle>
-                <p className="text-sm text-muted-foreground">Sign-ups over the last 6 months</p>
-              </CardHeading>
-            </CardHeader>
-            <CardContent>
-              <ChartContainer config={chartConfig} className="h-[260px] w-full">
-                <AreaChart data={stats.signups} margin={{ left: 4, right: 4 }}>
-                  <defs>
-                    <linearGradient id="fillUsers" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--color-users)" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="var(--color-users)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                  <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Area
-                    dataKey="users"
-                    type="monotone"
-                    fill="url(#fillUsers)"
-                    stroke="var(--color-users)"
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardHeading>
-                <CardTitle>Monthly activity</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Registrations in the active workspace
-                </p>
-              </CardHeading>
-            </CardHeader>
-            <CardContent>
-              <ChartContainer config={chartConfig} className="h-[260px] w-full">
-                <BarChart data={stats.signups} margin={{ left: 4, right: 4 }}>
-                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                  <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="users" fill="var(--color-users)" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Recent users */}
-        <Card>
-          <CardHeader>
-            <CardHeading>
-              <CardTitle>Recent workspace users</CardTitle>
-              <p className="text-sm text-muted-foreground">The latest people to join</p>
-            </CardHeading>
-            {canListUsers && (
-              <CardToolbar>
-                <Link href="/users">
-                  <Button variant="outline" size="sm">
-                    View all
-                  </Button>
-                </Link>
-              </CardToolbar>
-            )}
-          </CardHeader>
-          <CardContent className="p-0">
-            {stats.recentUsers.length === 0 ? (
-              <p className="p-5 text-sm text-muted-foreground">
-                No users in the active workspace yet.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {stats.recentUsers.map((recent) => (
-                  <li
-                    key={recent.id}
-                    className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-accent/50"
-                  >
-                    <Avatar className="size-9">
-                      <AvatarFallback className="bg-primary/10 text-primary">
-                        {initialsOf(recent.full_name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{recent.full_name}</p>
-                      <p className="truncate text-xs text-muted-foreground">{recent.email}</p>
-                    </div>
-                    <div className="hidden gap-1 sm:flex">
-                      {recent.roles.length > 0 ? (
-                        recent.roles.map((role) => (
-                          <Badge key={role} variant="secondary" appearance="light" size="sm">
-                            {role}
-                          </Badge>
-                        ))
-                      ) : (
-                        <span className="text-xs text-muted-foreground">No role</span>
-                      )}
-                    </div>
-                    <span className="hidden text-xs text-muted-foreground md:block">
-                      {formatDate(recent.created_at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
       </div>
-    </MainLayout>
+    </div>
   )
 }
+
+DashboardPage.layout = (page: ReactNode) => <MainLayout>{page}</MainLayout>
