@@ -16,11 +16,16 @@
 
 [English](README.md) · **Português**
 
+**[Começo rápido](#começo-rápido)** · **[Arquitetura](#arquitetura)** · **[Workspaces e permissões](#auth-workspaces-e-permissões)** · **[Testes](#testes)** · **[Onde olhar](#onde-olhar)**
+
 ---
 
 _"Auth, tenants, permissões e arquivos já estão prontos. Vai construir o produto."_
 
-<img src=".github/assets/preview.svg" alt="O painel administrativo: sidebar, seletor de workspace, cards de indicadores e grid de usuários" width="92%"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/screens/dashboard-dark.png">
+  <img src=".github/assets/screens/dashboard-light.png" alt="O dashboard: seletor de workspace na sidebar, quatro indicadores, pessoas novas por mês e os membros mais recentes" width="92%">
+</picture>
 
 </div>
 
@@ -34,7 +39,16 @@ _"Auth, tenants, permissões e arquivos já estão prontos. Vai construir o prod
 > drivers e um painel administrativo. Está em **pré-1.0** (`0.9.0`): mudança de schema ainda entra na migration
 > `create_*` original.
 
----
+## Sumário
+
+- [Visão geral](#visão-geral): o que vem no kit, telas e o caminho de uma requisição
+- [Começo rápido](#começo-rápido): do clone até um admin logado
+- [Arquitetura](#arquitetura): os módulos e suas fronteiras
+- [Auth, workspaces e permissões](#auth-workspaces-e-permissões): guards, workspaces, papéis e rotação de refresh token
+- [Interface](#interface): tokens de design, componentes compartilhados e as regras que um teste cobra
+- [Configuração](#configuração) e [Comandos](#comandos)
+- [Testes](#testes), [Docker e CI](#docker-e-ci)
+- [Onde olhar](#onde-olhar): o arquivo por trás de cada mudança comum
 
 ## Visão geral
 
@@ -63,6 +77,16 @@ dividem um `package.json`, um type checker e um pipeline de CI.
 | **Dados**             | PostgreSQL (SQLite disponível para testes) e Redis (cache, sessões, rate limit, fila)                   |
 | **Referência da API** | Redoc em `/docs`, spec OpenAPI em `/docs/openapi.yaml`, requisições em [`docs/api.http`](docs/api.http) |
 | **Regras de agente**  | [`CLAUDE.md`](CLAUDE.md) e [`AGENTS.md`](AGENTS.md)                                                     |
+
+### Telas
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src=".github/assets/screens/users.png" alt="Tabela de usuários com papéis, situação do e-mail e data de entrada"><br><b>Usuários</b>: busca, ordenação, páginas e desativação.</td>
+    <td width="33%" valign="top"><img src=".github/assets/screens/files.png" alt="Área de upload acima da lista de arquivos do workspace"><br><b>Arquivos</b>: visíveis só dentro do workspace ativo.</td>
+    <td width="33%" valign="top"><img src=".github/assets/screens/roles.png" alt="Cartões de papéis com as permissões agrupadas por recurso"><br><b>Papéis</b>: o que cada um concede e herda.</td>
+  </tr>
+</table>
 
 ### Como uma requisição flui
 
@@ -101,6 +125,40 @@ pnpm dev
 
 A aplicação responde em `http://localhost:3333` e o Mailpit mostra os e-mails enviados em `http://localhost:8025`. Já
 tem PostgreSQL ou Redis rodando em outro lugar? Pule os dois no passo 3 e aponte o `.env` para os seus.
+
+Crie sua conta em `http://localhost:3333/register`. Ela nasce com um workspace próprio e o papel `user`, então as páginas
+de usuários, papéis e permissões ficam escondidas.
+
+<details>
+<summary><b>Transformar sua conta em administrador</b></summary>
+
+<br>
+
+Não existe administrador padrão. Conceda o papel no banco e depois limpe o cache de permissões, que fica uma hora no
+Redis:
+
+```bash
+docker compose exec postgres psql -U postgres adonis_web_kit -c "
+  insert into user_roles (user_id, role_id)
+  select u.id, r.id from users u, roles r
+  where u.email = 'voce@example.com' and r.slug = 'admin'"
+docker compose exec redis redis-cli -a redis flushdb
+```
+
+Daí em diante, um administrador atribui papéis por `PUT /api/v1/admin/roles/attach`. O `flushdb` é só para desenvolvimento: ele
+também esvazia a fila.
+
+</details>
+
+<details>
+<summary><b>O que os seeders criam</b></summary>
+
+<br>
+
+O `pnpm ace db:seed` só age em `development`. Ele cria dez pessoas com nomes aleatórios e a senha `123456`, todas
+membros de um workspace `Default`. Uma delas é a dona.
+
+</details>
 
 > [!NOTE]
 > Não existe `node ace` no AdonisJS 7: o ace precisa do loader de TypeScript, então todo comando passa por
@@ -150,6 +208,45 @@ serviço de ownership) e as exceções tipadas em `app/exceptions/`. Os imports 
 Papéis, permissões e logs de auditoria são **globais**; dado de workspace declara um `tenant_id` não nulo. O cadastro
 pode criar um workspace pessoal (`REGISTRATION_WORKSPACE_MODE=personal`) ou deixar o onboarding para o produto
 (`none`).
+
+### Rotação do refresh token
+
+A API entrega um token de acesso curto e um refresh token opaco. Só um HMAC do refresh token é guardado, e cada um vale
+uma vez. Apresentar de novo um token já usado indica vazamento, então todas as sessões daquele usuário são encerradas.
+
+```mermaid
+sequenceDiagram
+    participant C as Cliente da API
+    participant A as módulo auth
+    participant D as PostgreSQL
+    C->>A: POST /api/v1/sessions/refresh (token A)
+    A->>D: trava a linha de A
+    D-->>A: A está ativo
+    A->>D: revoga A, grava B
+    A-->>C: token de acesso + token B
+    Note over C,A: depois, alguém reapresenta o token A
+    C->>A: POST /api/v1/sessions/refresh (token A)
+    A->>D: A já está revogado
+    A->>D: troca auth_version, revoga todas as sessões
+    A-->>C: 401
+```
+
+## Interface
+
+As páginas ficam em `inertia/pages/` e usam o `MainLayout` como layout persistente. O menu em
+[`inertia/config/menu.ts`](inertia/config/menu.ts) agrupa os itens pelo que eles afetam: o workspace ativo, todos os
+workspaces ou a conta. Ele também alimenta o breadcrumb.
+
+| Peça                      | Onde                                                                                                 |
+| :------------------------ | :--------------------------------------------------------------------------------------------------- |
+| **Cor e tipografia**      | Tokens de claro e escuro em [`inertia/css/app.css`](inertia/css/app.css); troque a cor da marca ali  |
+| **Biblioteca de UI**      | `inertia/components/ui/`                                                                             |
+| **Compartilhados**        | `PageHeader`, `EmptyState`, `ConfirmDialog`, `FormAlert`, `RoleBadge`, `UserAvatar`, `DateTime`      |
+| **Números e datas**       | [`inertia/lib/format.ts`](inertia/lib/format.ts), para servidor e navegador escreverem o mesmo texto |
+| **Retorno para a pessoa** | `session.flash('success' \| 'error')` vira toast; `session.flashInputErrors()` chega ao formulário   |
+
+O [`inertia/tests/ui_rules.test.ts`](inertia/tests/ui_rules.test.ts) falha quando uma página usa cor crua da paleta,
+`<button>` puro, diálogo do navegador ou os componentes legados de `ui/core`.
 
 ## Configuração
 
@@ -228,6 +325,21 @@ export APP_KEY=$(pnpm ace generate:key --show | cut -d' ' -f3)
 Todo push para `master` ou `develop` e todo pull request para `master` roda o [workflow de CI](.github/workflows/ci-cd.yml):
 lint, type check, todas as suítes do backend no Chromium do Playwright, os testes do frontend e um build de produção,
 contra containers de serviço de PostgreSQL e Redis.
+
+## Onde olhar
+
+| Você quer…                      | Comece por                                                                             |
+| :------------------------------ | :------------------------------------------------------------------------------------- |
+| Criar um domínio                | Copie o formato de `app/modules/users/` e importe o `routes.ts` em `start/routes.ts`   |
+| Proteger uma rota               | `middleware.permission`, `acl` e `ownership` em [`start/kernel.ts`](start/kernel.ts)   |
+| Criar ou mudar uma permissão    | `app/modules/permissions/`, depois `pnpm ace permission:sync`                          |
+| Mudar o que um papel herda      | [`role_interface.ts`](app/modules/roles/interfaces/role_interface.ts)                  |
+| Isolar uma tabela por workspace | `app/modules/files/`: `tenant_id` na migration, no model e em toda query do repository |
+| Pôr uma página no menu          | `inertia/pages/`, o módulo `web` e [`inertia/config/menu.ts`](inertia/config/menu.ts)  |
+| Trocar cores ou fonte           | [`inertia/css/`](inertia/css)                                                          |
+| Ajustar limites de requisição   | [`start/limiter.ts`](start/limiter.ts)                                                 |
+| Chamar a API                    | `/docs` com o app rodando, ou [`docs/api.http`](docs/api.http)                         |
+| Relatar uma vulnerabilidade     | [`SECURITY.md`](SECURITY.md)                                                           |
 
 ## Contribuição
 
