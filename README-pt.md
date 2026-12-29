@@ -47,7 +47,7 @@ _"Auth, tenants, permissões e arquivos já estão prontos. Vai construir o prod
 - [Auth, workspaces e permissões](#auth-workspaces-e-permissões): guards, workspaces, papéis e rotação de refresh token
 - [Interface](#interface): tokens de design, componentes compartilhados e as regras que um teste cobra
 - [Configuração](#configuração) e [Comandos](#comandos)
-- [Testes](#testes), [Docker e CI](#docker-e-ci)
+- [Testes](#testes), [Fila e e-mail](#fila-e-e-mail), [Docker e CI](#docker-e-ci)
 - [Onde olhar](#onde-olhar): o arquivo por trás de cada mudança comum
 
 ## Visão geral
@@ -118,7 +118,7 @@ pnpm install
 cp .env.example .env && pnpm ace generate:key
 # 3. PostgreSQL, Redis e a caixa de e-mail do Mailpit
 docker compose up -d postgres redis mailpit
-# 4. Schema e dados de desenvolvimento, depois o servidor com HMR
+# 4. Schema e dados de desenvolvimento, depois o servidor com HMR e o worker da fila
 pnpm ace migration:run && pnpm ace db:seed
 pnpm dev
 ```
@@ -129,26 +129,14 @@ tem PostgreSQL ou Redis rodando em outro lugar? Pule os dois no passo 3 e aponte
 Crie sua conta em `http://localhost:3333/register`. Ela nasce com um workspace próprio e o papel `user`, então as páginas
 de usuários, papéis e permissões ficam escondidas.
 
-<details>
-<summary><b>Transformar sua conta em administrador</b></summary>
-
-<br>
-
-Não existe administrador padrão. Conceda o papel no banco e depois limpe o cache de permissões, que fica uma hora no
-Redis:
+Não existe administrador padrão. Promova a sua conta, e as páginas aparecem no próximo carregamento:
 
 ```bash
-docker compose exec postgres psql -U postgres adonis_web_kit -c "
-  insert into user_roles (user_id, role_id)
-  select u.id, r.id from users u, roles r
-  where u.email = 'voce@example.com' and r.slug = 'admin'"
-docker compose exec redis redis-cli -a redis flushdb
+pnpm ace user:promote voce@example.com                # admin
+pnpm ace user:promote voce@example.com --role=root    # também gerencia permissões
 ```
 
-Daí em diante, um administrador atribui papéis por `PUT /api/v1/admin/roles/attach`. O `flushdb` é só para desenvolvimento: ele
-também esvazia a fila.
-
-</details>
+Daí em diante, um administrador atribui papéis por `PUT /api/v1/admin/roles/attach`.
 
 <details>
 <summary><b>O que os seeders criam</b></summary>
@@ -273,9 +261,10 @@ partida.
 ## Comandos
 
 ```bash
-pnpm dev              # servidor de desenvolvimento com HMR
+pnpm dev              # servidor de desenvolvimento com HMR e o worker da fila
 pnpm build            # build de produção (tsc do TS 7 + Vite)
 pnpm start            # servidor de produção: node bin/server.js
+pnpm ace queue:listen # worker da fila, rode ao lado do servidor
 pnpm ace <comando>    # qualquer comando do ace, ex.: migration:fresh, db:seed, repl
 ```
 
@@ -307,11 +296,23 @@ pnpm ace <comando>    # qualquer comando do ace, ex.: migration:fresh, db:seed, 
 As suítes do backend precisam de PostgreSQL e Redis e **zeram os dois**: o bootstrap roda migrations e seeders e limpa
 o Redis. Aponte o `.env.test` para instâncias descartáveis, nunca para um banco que importa.
 
+## Fila e e-mail
+
+Os e-mails de conta passam pela fila, então um SMTP lento não segura o cadastro. O `mail.sendLater()` guarda a mensagem no
+Redis e o `queue:listen` entrega, com três tentativas. O `pnpm dev` e a stack do Compose já sobem esse worker.
+
+> [!IMPORTANT]
+> Em produção, rode `node ace.js queue:listen` ao lado do servidor. Sem ele, os e-mails de verificação e de recuperação
+> de senha ficam parados no Redis.
+
+O [`send_mail_job.ts`](app/shared/jobs/send_mail_job.ts) é o job para copiar nos seus. Reinicie o worker depois de editar
+um: ele não tem hot reload.
+
 ## Docker e CI
 
 ```bash
 docker compose up -d postgres redis mailpit   # só a infraestrutura, app no host com pnpm dev
-docker compose up --build                     # stack completa: app, PostgreSQL, Redis e Mailpit
+docker compose up --build                     # stack completa: app, worker da fila, PostgreSQL, Redis e Mailpit
 ```
 
 O `Dockerfile` multi-stage tem um alvo `production`. Na stack completa, o container da aplicação espera as
@@ -324,7 +325,9 @@ export APP_KEY=$(pnpm ace generate:key --show | cut -d' ' -f3)
 
 Todo push para `master` ou `develop` e todo pull request para `master` roda o [workflow de CI](.github/workflows/ci-cd.yml):
 lint, type check, todas as suítes do backend no Chromium do Playwright, os testes do frontend e um build de produção,
-contra containers de serviço de PostgreSQL e Redis.
+contra containers de serviço de PostgreSQL e Redis. Um segundo job builda a imagem, sobe a stack do Compose e confere se
+o worker entrega um e-mail. O [workflow de Audit](.github/workflows/audit.yml) confere alertas de segurança toda semana, e
+o Dependabot junta as atualizações de versão em um pull request semanal.
 
 ## Onde olhar
 
@@ -337,6 +340,7 @@ contra containers de serviço de PostgreSQL e Redis.
 | Isolar uma tabela por workspace | `app/modules/files/`: `tenant_id` na migration, no model e em toda query do repository |
 | Pôr uma página no menu          | `inertia/pages/`, o módulo `web` e [`inertia/config/menu.ts`](inertia/config/menu.ts)  |
 | Trocar cores ou fonte           | [`inertia/css/`](inertia/css)                                                          |
+| Rodar algo em segundo plano     | [`app/shared/jobs/`](app/shared/jobs), despachado com `queue.dispatch()`               |
 | Ajustar limites de requisição   | [`start/limiter.ts`](start/limiter.ts)                                                 |
 | Chamar a API                    | `/docs` com o app rodando, ou [`docs/api.http`](docs/api.http)                         |
 | Relatar uma vulnerabilidade     | [`SECURITY.md`](SECURITY.md)                                                           |

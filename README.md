@@ -46,7 +46,7 @@ _"Auth, tenants, permissions and files are done. Go build the product."_
 - [Auth, tenants and permissions](#auth-tenants-and-permissions): guards, workspaces, roles and refresh rotation
 - [Interface](#interface): design tokens, shared components and the rules a test enforces
 - [Configuration](#configuration) and [Commands](#commands)
-- [Testing](#testing), [Docker and CI](#docker-and-ci)
+- [Testing](#testing), [Queue and email](#queue-and-email), [Docker and CI](#docker-and-ci)
 - [Where to look](#where-to-look): the file behind each common change
 
 ## Overview
@@ -117,7 +117,7 @@ pnpm install
 cp .env.example .env && pnpm ace generate:key
 # 3. PostgreSQL, Redis and the Mailpit inbox
 docker compose up -d postgres redis mailpit
-# 4. Schema and development data, then the dev server with HMR
+# 4. Schema and development data, then the dev server with HMR and the queue worker
 pnpm ace migration:run && pnpm ace db:seed
 pnpm dev
 ```
@@ -128,26 +128,14 @@ PostgreSQL or Redis elsewhere? Skip them in step 3 and point `.env` at yours.
 Create your account at `http://localhost:3333/register`. It starts with a workspace of its own and the `user` role, so
 the Users, Roles and Permissions pages stay hidden.
 
-<details>
-<summary><b>Make your account an administrator</b></summary>
-
-<br>
-
-There is no default administrator. Grant the role in the database, then drop the permission cache, which lives in Redis
-for an hour:
+There is no default administrator. Promote your account, and the pages show up on the next load:
 
 ```bash
-docker compose exec postgres psql -U postgres adonis_web_kit -c "
-  insert into user_roles (user_id, role_id)
-  select u.id, r.id from users u, roles r
-  where u.email = 'you@example.com' and r.slug = 'admin'"
-docker compose exec redis redis-cli -a redis flushdb
+pnpm ace user:promote you@example.com                # admin
+pnpm ace user:promote you@example.com --role=root    # also manages permissions
 ```
 
-From there, an administrator can assign roles through `PUT /api/v1/admin/roles/attach`. `flushdb` is for development only: it also
-empties the queue.
-
-</details>
+From there, an administrator can assign roles through `PUT /api/v1/admin/roles/attach`.
 
 <details>
 <summary><b>What the seeders create</b></summary>
@@ -270,9 +258,10 @@ boot.
 ## Commands
 
 ```bash
-pnpm dev              # dev server with HMR
+pnpm dev              # dev server with HMR and the queue worker
 pnpm build            # production build (TS 7 tsc + Vite)
 pnpm start            # production server: node bin/server.js
+pnpm ace queue:listen # queue worker, run it next to the server
 pnpm ace <command>    # any ace command, e.g. migration:fresh, db:seed, repl
 ```
 
@@ -304,11 +293,23 @@ pnpm ace <command>    # any ace command, e.g. migration:fresh, db:seed, repl
 The backend suites need PostgreSQL and Redis and **reset them**: the bootstrap runs migrations and seeders and flushes
 Redis. Point `.env.test` at disposable instances, never at a database you care about.
 
+## Queue and email
+
+Account emails go through the queue, so a slow SMTP server does not hold a sign-up. `mail.sendLater()` stores the message
+in Redis and `queue:listen` delivers it, with three attempts. `pnpm dev` and the Compose stack start that worker for you.
+
+> [!IMPORTANT]
+> In production, run `node ace.js queue:listen` next to the server. Without it, verification and password reset emails
+> stay in Redis.
+
+[`send_mail_job.ts`](app/shared/jobs/send_mail_job.ts) is the job to copy for your own. Restart the worker after editing
+one: it does not hot reload.
+
 ## Docker and CI
 
 ```bash
 docker compose up -d postgres redis mailpit   # infrastructure only, app on the host with pnpm dev
-docker compose up --build                     # full stack: app, PostgreSQL, Redis and Mailpit
+docker compose up --build                     # full stack: app, queue worker, PostgreSQL, Redis and Mailpit
 ```
 
 The multi-stage `Dockerfile` has a `production` target. In the full stack, the app container waits for its
@@ -321,7 +322,9 @@ export APP_KEY=$(pnpm ace generate:key --show | cut -d' ' -f3)
 
 Every push to `master` or `develop` and every pull request to `master` runs the [CI workflow](.github/workflows/ci-cd.yml):
 lint, type check, all backend suites on Playwright Chromium, the frontend tests and a production build, against
-PostgreSQL and Redis service containers.
+PostgreSQL and Redis service containers. A second job builds the image, starts the Compose stack and checks that the
+worker delivers an email. The [Audit workflow](.github/workflows/audit.yml) checks security advisories every week, and
+Dependabot groups version updates into one weekly pull request.
 
 ## Where to look
 
@@ -334,6 +337,7 @@ PostgreSQL and Redis service containers.
 | Scope a table to the workspace | `app/modules/files/`: `tenant_id` in the migration, model and every repository query       |
 | Add a page to the menu         | `inertia/pages/`, the module `web`, and [`inertia/config/menu.ts`](inertia/config/menu.ts) |
 | Change colors or the font      | [`inertia/css/`](inertia/css)                                                              |
+| Run work in the background     | [`app/shared/jobs/`](app/shared/jobs), dispatched with `queue.dispatch()`                  |
 | Tune rate limits               | [`start/limiter.ts`](start/limiter.ts)                                                     |
 | Call the API                   | `/docs` in the running app, or [`docs/api.http`](docs/api.http)                            |
 | Report a vulnerability         | [`SECURITY.md`](SECURITY.md)                                                               |
