@@ -60,7 +60,12 @@ export const MENU: MenuGroup[] = [
         ],
       },
       { title: 'Roles', href: '/roles', icon: ShieldCheck, permission: 'roles.list' },
-      { title: 'Permissions', href: '/permissions', icon: KeyRound, permission: 'permissions.list' },
+      {
+        title: 'Permissions',
+        href: '/permissions',
+        icon: KeyRound,
+        permission: 'permissions.list',
+      },
     ],
   },
   {
