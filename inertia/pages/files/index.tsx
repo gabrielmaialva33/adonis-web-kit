@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
 import {
   File as FileIcon,
   FileArchive,
@@ -16,6 +16,7 @@ import { ConfirmDialog } from '~/components/confirm_dialog'
 import { DateTime } from '~/components/date_time'
 import { EmptyState } from '~/components/empty_state'
 import { FileUpload } from '~/components/file'
+import { ListPagination, type ListMeta } from '~/components/list_pagination'
 import { PageHeader } from '~/components/page_header'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -40,15 +41,7 @@ interface FileRow {
 
 interface FilesPageProps {
   files: {
-    meta: {
-      total: number
-      perPage: number
-      currentPage: number
-      lastPage: number
-      firstPage: number
-      nextPageUrl: string | null
-      previousPageUrl: string | null
-    }
+    meta: ListMeta & { nextPageUrl: string | null; previousPageUrl: string | null }
     data: FileRow[]
   }
 }
@@ -95,34 +88,6 @@ function FileItem({ file, onDelete }: { file: FileRow; onDelete?: () => void }) 
         )}
       </div>
     </li>
-  )
-}
-
-function Pagination({ meta }: { meta: FilesPageProps['files']['meta'] }) {
-  if (meta.lastPage <= 1) return null
-
-  return (
-    <nav aria-label="Pages" className="flex items-center justify-between border-t px-5 py-4">
-      <p className="text-sm text-muted-foreground">
-        Page {meta.currentPage} of {meta.lastPage}
-      </p>
-      <div className="flex gap-2">
-        {meta.currentPage > meta.firstPage && (
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/files?page=${meta.currentPage - 1}`} preserveScroll>
-              Previous
-            </Link>
-          </Button>
-        )}
-        {meta.currentPage < meta.lastPage && (
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/files?page=${meta.currentPage + 1}`} preserveScroll>
-              Next
-            </Link>
-          </Button>
-        )}
-      </div>
-    </nav>
   )
 }
 
@@ -184,7 +149,7 @@ export default function FilesPage({ files }: FilesPageProps) {
               ))}
             </ul>
           )}
-          <Pagination meta={files.meta} />
+          <ListPagination href="/files" meta={files.meta} />
         </CardContent>
       </Card>
 
