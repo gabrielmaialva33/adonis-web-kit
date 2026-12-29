@@ -281,6 +281,7 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
             <Input
               type="search"
               aria-label="Search users"
+              className="[&::-webkit-search-cancel-button]:hidden"
               placeholder="Search by name or email"
               value={searchValue}
               onChange={(event) => setSearchValue(event.target.value)}
