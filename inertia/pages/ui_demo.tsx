@@ -154,7 +154,9 @@ export default function UiDemoPage() {
                   <CardTitle>Stepper Component</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <Stepper steps={steps} currentStep={currentStep} />
+                  <div className="overflow-x-auto">
+                    <Stepper steps={steps} currentStep={currentStep} />
+                  </div>
                   <StepperContent currentStep={currentStep}>
                     <StepperPanel>
                       <p>Step {currentStep + 1} content</p>

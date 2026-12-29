@@ -117,6 +117,7 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
         columnHelper.accessor('full_name', {
           id: 'full_name',
           header: ({ column }) => <DataGridColumnHeader column={column} title="Name" />,
+          size: 260,
           cell: ({ row }) => (
             <div className="flex items-center gap-3">
               <UserAvatar name={row.original.full_name} />
@@ -130,7 +131,7 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
         }),
         columnHelper.accessor('roles', {
           id: 'roles',
-          header: 'Roles',
+          header: ({ column }) => <DataGridColumnHeader column={column} title="Roles" />,
           cell: ({ row }) => {
             const roles = row.original.roles ?? []
             if (roles.length === 0) {
@@ -148,7 +149,7 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
         }),
         columnHelper.accessor('email_verified_at', {
           id: 'email_verified_at',
-          header: 'Email',
+          header: ({ column }) => <DataGridColumnHeader column={column} title="Email" />,
           cell: ({ row }) =>
             row.original.email_verified_at ? (
               <Badge variant="success" appearance="light" size="sm">
@@ -296,6 +297,7 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
         <DataGrid
           table={table}
           recordCount={total}
+          tableClassNames={{ base: 'min-w-2xl' }}
           tableLayout={{ rowBorder: true, headerBackground: true }}
           emptyMessage={
             <EmptyState
@@ -314,7 +316,7 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
             />
           }
         >
-          <DataGridContainer border={false} className="overflow-x-auto">
+          <DataGridContainer border={false}>
             <DataGridTable />
           </DataGridContainer>
           {total > 0 && (

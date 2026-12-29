@@ -189,7 +189,11 @@ function DataGridContainer({
   return (
     <div
       data-slot="data-grid"
-      className={cn('grid w-full', border && 'border border-border rounded-lg', className)}
+      className={cn(
+        'grid w-full min-w-0 grid-cols-[minmax(0,1fr)] overflow-x-auto',
+        border && 'border border-border rounded-lg',
+        className
+      )}
     >
       {children}
     </div>
