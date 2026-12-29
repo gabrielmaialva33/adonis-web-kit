@@ -1,16 +1,28 @@
-import { Head, useForm, usePage } from '@inertiajs/react'
+import { Head, router, useForm, usePage } from '@inertiajs/react'
 import { useTheme } from 'next-themes'
-import { Building2, Check, Monitor, Moon, Sun, Trash2, type LucideIcon } from 'lucide-react'
+import { Building2 } from 'lucide-react'
+import type { FormEvent, ReactNode } from 'react'
 
 import { MainLayout } from '~/layouts'
-import { Card, CardContent, CardHeader, CardHeading, CardTitle } from '~/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardHeading,
+  CardTitle,
+} from '~/components/ui/card'
 import { Button } from '~/components/ui/button'
 import { Badge } from '~/components/ui/badge'
-import { Input } from '~/components/ui/input'
-import { Label } from '~/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
+import { EmptyState } from '~/components/empty_state'
+import { Field } from '~/components/forms/field'
+import { FormAlert } from '~/components/forms/form_alert'
 import { PageHeader } from '~/components/page_header'
+import { THEMES } from '~/components/theme/theme_toggle'
 import { useAuth } from '~/hooks/use_auth'
+import { useHydrated } from '~/hooks/use_hydrated'
 import { cn } from '~/lib/utils'
 
 interface SettingsProfile {
@@ -24,114 +36,189 @@ interface SettingsPageProps {
   profile: SettingsProfile
 }
 
-const THEMES: { value: string; label: string; icon: LucideIcon }[] = [
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'System', icon: Monitor },
+const TABS = [
+  { value: 'profile', label: 'Profile' },
+  { value: 'appearance', label: 'Appearance' },
+  { value: 'workspaces', label: 'Workspaces' },
+  { value: 'account', label: 'Account' },
 ]
 
 function ProfileTab({ profile }: { profile: SettingsProfile }) {
-  const { data, setData, post, processing, errors } = useForm({
+  const { data, setData, post, processing, errors, isDirty } = useForm({
     full_name: profile.full_name,
     username: profile.username ?? '',
   })
 
-  const submit = (event: React.FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault()
     post('/settings/profile', { preserveScroll: true })
   }
 
   return (
     <Card>
-      <CardHeader>
-        <CardHeading>
-          <CardTitle>Profile</CardTitle>
-          <p className="text-sm text-muted-foreground">Update your personal information.</p>
-        </CardHeading>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={submit} className="max-w-xl space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="full_name">Full name</Label>
-            <Input
-              id="full_name"
-              value={data.full_name}
-              onChange={(event) => setData('full_name', event.target.value)}
-              aria-invalid={!!errors.full_name}
-            />
-            {errors.full_name && <p className="text-sm text-destructive">{errors.full_name}</p>}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="username">Username</Label>
-            <Input
-              id="username"
-              value={data.username}
-              onChange={(event) => setData('username', event.target.value)}
-              aria-invalid={!!errors.username}
-            />
-            {errors.username && <p className="text-sm text-destructive">{errors.username}</p>}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" value={profile.email} readOnly disabled />
-            <p className="text-xs text-muted-foreground">
-              Your email is used to sign in and cannot be changed here.
-            </p>
-          </div>
-
-          <div className="flex justify-end">
-            <Button type="submit" variant="primary" disabled={processing}>
-              {processing ? 'Saving...' : 'Save changes'}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
+      <form onSubmit={submit}>
+        <CardContent className="space-y-5">
+          <Field
+            label="Full name"
+            name="full_name"
+            value={data.full_name}
+            onChange={(event) => setData('full_name', event.target.value)}
+            error={errors.full_name}
+            autoComplete="name"
+            required
+          />
+          <Field
+            label="Username"
+            name="username"
+            value={data.username}
+            onChange={(event) => setData('username', event.target.value)}
+            error={errors.username}
+            hint="Optional. You can sign in with it instead of your email."
+            autoComplete="username"
+          />
+          <Field
+            label="Email"
+            name="email"
+            value={profile.email}
+            hint="Used to sign in. It cannot be changed here."
+            readOnly
+          />
+        </CardContent>
+        <CardFooter className="justify-end py-4">
+          <Button type="submit" disabled={processing || !isDirty}>
+            {processing ? 'Saving…' : 'Save changes'}
+          </Button>
+        </CardFooter>
+      </form>
     </Card>
   )
 }
 
 function AppearanceTab() {
   const { theme, setTheme } = useTheme()
+  // The server does not know the stored theme, so nothing is marked before hydration.
+  const selected = useHydrated() ? theme : undefined
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="py-4">
         <CardHeading>
-          <CardTitle>Appearance</CardTitle>
-          <p className="text-sm text-muted-foreground">Customize how the interface looks.</p>
+          <CardTitle>Theme</CardTitle>
+          <CardDescription>Saved in this browser only.</CardDescription>
         </CardHeading>
       </CardHeader>
-      <CardContent>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {THEMES.map((option) => {
-            const active = theme === option.value
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setTheme(option.value)}
-                className={cn(
-                  'relative flex flex-col items-center gap-3 rounded-lg border p-5 text-sm font-medium transition-colors',
-                  active
-                    ? 'border-primary bg-primary/5 text-foreground'
-                    : 'border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                )}
-              >
-                {active && (
-                  <span className="absolute end-2 top-2 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Check className="size-3" />
-                  </span>
-                )}
-                <option.icon className="size-6" />
-                {option.label}
-              </button>
-            )
-          })}
-        </div>
+      <CardContent className="grid gap-3 sm:grid-cols-3">
+        {THEMES.map(({ value, label, icon: Icon }) => (
+          <Button
+            key={value}
+            variant="outline"
+            aria-pressed={selected === value}
+            onClick={() => setTheme(value)}
+            className={cn(
+              'h-auto flex-col gap-2.5 py-5',
+              selected === value &&
+                'border-primary bg-primary-soft text-primary-soft-foreground hover:bg-primary-soft'
+            )}
+          >
+            <Icon className="size-5" aria-hidden />
+            {label}
+          </Button>
+        ))}
       </CardContent>
     </Card>
+  )
+}
+
+function NewWorkspaceForm() {
+  const { data, setData, post, processing, errors, reset } = useForm({ name: '' })
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    post('/settings/workspaces', { preserveScroll: true, onSuccess: () => reset() })
+  }
+
+  return (
+    <Card>
+      <form onSubmit={submit}>
+        <CardContent>
+          <Field
+            label="New workspace"
+            name="workspace_name"
+            value={data.name}
+            onChange={(event) => setData('name', event.target.value)}
+            error={errors.name}
+            hint="You become its owner, and it becomes your active workspace."
+            placeholder="Acme Studio"
+          />
+        </CardContent>
+        <CardFooter className="justify-end py-4">
+          <Button type="submit" disabled={processing || !data.name.trim()}>
+            {processing ? 'Creating…' : 'Create workspace'}
+          </Button>
+        </CardFooter>
+      </form>
+    </Card>
+  )
+}
+
+function WorkspacesTab() {
+  const { tenants, activeTenantId, can } = useAuth()
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader className="py-4">
+          <CardHeading>
+            <CardTitle>Your workspaces</CardTitle>
+            <CardDescription>The dashboard and files follow the active one.</CardDescription>
+          </CardHeading>
+        </CardHeader>
+        <CardContent className="p-0">
+          {tenants.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title="You are not in a workspace yet"
+              description="A workspace keeps a team's people and files apart from the others."
+            />
+          ) : (
+            <ul className="divide-y">
+              {tenants.map((tenant) => (
+                <li key={tenant.id} className="flex items-center gap-4 px-5 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{tenant.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{tenant.slug}</p>
+                  </div>
+                  {tenant.role && (
+                    <span className="text-sm text-muted-foreground capitalize">{tenant.role}</span>
+                  )}
+                  {tenant.id === activeTenantId ? (
+                    <Badge variant="success" appearance="light">
+                      Active
+                    </Badge>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        router.post(
+                          '/tenant/switch',
+                          { tenant_id: tenant.id },
+                          { preserveScroll: true }
+                        )
+                      }
+                    >
+                      Switch
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {can('tenants.create') && <NewWorkspaceForm />}
+    </div>
   )
 }
 
@@ -147,200 +234,98 @@ function AccountTab() {
     current_password: '',
     confirmation: '',
   })
+  const confirmed = data.confirmation.trim().toUpperCase() === 'DELETE'
 
-  const submit = (event: React.FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault()
     deleteRequest('/settings/account')
   }
 
   return (
-    <Card className="border-destructive/40">
-      <CardHeader>
+    <Card>
+      <CardHeader className="py-4">
         <CardHeading>
-          <CardTitle className="text-destructive">Delete account</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Permanently disable your account, revoke active credentials and release your email for a
-            future registration. Historical audit references are retained as an anonymized user.
-          </p>
+          <CardTitle>Delete account</CardTitle>
+          <CardDescription className="max-w-prose">
+            You lose access right away and your email becomes free for a new registration. The audit
+            history stays, without your name. This cannot be undone.
+          </CardDescription>
         </CardHeading>
       </CardHeader>
-      <CardContent>
-        <form onSubmit={submit} className="max-w-xl space-y-5">
-          {sharedErrors?.general && (
-            <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {sharedErrors.general}
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <Label htmlFor="current_password">Current password</Label>
-            <Input
-              id="current_password"
-              type="password"
-              value={data.current_password}
-              onChange={(event) => setData('current_password', event.target.value)}
-              autoComplete="current-password"
-              aria-invalid={!!errors.current_password}
-            />
-            {errors.current_password && (
-              <p className="text-sm text-destructive">{errors.current_password}</p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="delete_confirmation">
-              Type <span className="font-semibold">DELETE</span> to confirm
-            </Label>
-            <Input
-              id="delete_confirmation"
-              value={data.confirmation}
-              onChange={(event) => setData('confirmation', event.target.value)}
-              autoComplete="off"
-              aria-invalid={!!errors.confirmation}
-            />
-            {errors.confirmation && (
-              <p className="text-sm text-destructive">{errors.confirmation}</p>
-            )}
-          </div>
-
+      <form onSubmit={submit}>
+        <CardContent className="space-y-5">
+          <FormAlert message={sharedErrors?.general} />
+          <Field
+            label="Current password"
+            name="current_password"
+            type="password"
+            value={data.current_password}
+            onChange={(event) => setData('current_password', event.target.value)}
+            error={errors.current_password}
+            autoComplete="current-password"
+          />
+          <Field
+            label="Type DELETE to confirm"
+            name="confirmation"
+            value={data.confirmation}
+            onChange={(event) => setData('confirmation', event.target.value)}
+            error={errors.confirmation}
+            autoComplete="off"
+          />
+        </CardContent>
+        <CardFooter className="justify-end py-4">
           <Button
             type="submit"
             variant="destructive"
-            disabled={
-              processing ||
-              !data.current_password ||
-              data.confirmation.trim().toUpperCase() !== 'DELETE'
-            }
+            disabled={processing || !data.current_password || !confirmed}
           >
-            <Trash2 className="size-4" />
-            {processing ? 'Deleting account...' : 'Delete my account'}
+            {processing ? 'Deleting…' : 'Delete my account'}
           </Button>
-        </form>
-      </CardContent>
-    </Card>
-  )
-}
-
-function WorkspacesTab() {
-  const { tenants, activeTenantId, can } = useAuth()
-  const { data, setData, post, processing, errors, reset } = useForm({ name: '' })
-  const canCreateWorkspace = can('tenants.create')
-
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault()
-    post('/settings/workspaces', {
-      preserveScroll: true,
-      onSuccess: () => reset(),
-    })
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardHeading>
-          <CardTitle>Workspaces</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Workspaces you belong to and your membership role in each.
-          </p>
-        </CardHeading>
-      </CardHeader>
-      <CardContent className="p-0">
-        {canCreateWorkspace && (
-          <form onSubmit={submit} className="space-y-3 border-b border-border p-5">
-            <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
-              <div className="space-y-2">
-                <Label htmlFor="workspace_name">New workspace</Label>
-                <Input
-                  id="workspace_name"
-                  value={data.name}
-                  onChange={(event) => setData('name', event.target.value)}
-                  placeholder="Acme Workspace"
-                  aria-invalid={!!errors.name}
-                />
-              </div>
-              <Button type="submit" variant="primary" disabled={processing || !data.name.trim()}>
-                {processing ? 'Creating...' : 'Create workspace'}
-              </Button>
-            </div>
-            {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
-          </form>
-        )}
-
-        {tenants.length === 0 ? (
-          <p className="p-5 text-sm text-muted-foreground">
-            You don&apos;t belong to any workspace yet. Create one to unlock tenant-scoped features.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {tenants.map((tenant) => (
-              <li key={tenant.id} className="flex items-center gap-3 px-5 py-3.5">
-                <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Building2 className="size-4.5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{tenant.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{tenant.slug}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {tenant.role && (
-                    <Badge variant="secondary" appearance="light" size="sm">
-                      {tenant.role}
-                    </Badge>
-                  )}
-                  {tenant.id === activeTenantId && (
-                    <Badge variant="primary" appearance="light" size="sm">
-                      Active
-                    </Badge>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
+        </CardFooter>
+      </form>
     </Card>
   )
 }
 
 export default function SettingsPage({ profile }: SettingsPageProps) {
   const { url } = usePage()
-  const requestedTab = new URL(url, 'http://localhost').searchParams.get('tab')
-  const defaultTab = ['profile', 'appearance', 'workspaces', 'account'].includes(requestedTab ?? '')
-    ? requestedTab!
-    : 'profile'
+  const requested = new URL(url, 'http://localhost').searchParams.get('tab')
+  const tab = TABS.some(({ value }) => value === requested) ? requested! : 'profile'
+
+  // The tab lives in the URL, so reloading or sharing the link keeps it.
+  const openTab = (value: string) =>
+    router.replace({ url: `/settings?tab=${value}`, preserveState: true, preserveScroll: true })
 
   return (
-    <MainLayout>
+    <div className="max-w-3xl space-y-6">
       <Head title="Settings" />
 
-      <div className="space-y-6">
-        <PageHeader
-          title="Settings"
-          description="Manage your account, appearance and workspaces."
-        />
+      <PageHeader title="Settings" description="Your profile, theme, workspaces and account." />
 
-        <Tabs defaultValue={defaultTab} className="space-y-4">
-          <TabsList variant="line">
-            <TabsTrigger value="profile">Profile</TabsTrigger>
-            <TabsTrigger value="appearance">Appearance</TabsTrigger>
-            <TabsTrigger value="workspaces">Workspaces</TabsTrigger>
-            <TabsTrigger value="account">Account</TabsTrigger>
-          </TabsList>
+      <Tabs value={tab} onValueChange={openTab}>
+        <TabsList variant="line" size="sm" className="mb-6 gap-6 overflow-x-auto">
+          {TABS.map(({ value, label }) => (
+            <TabsTrigger key={value} value={value} className="text-sm">
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-          <TabsContent value="profile">
-            <ProfileTab profile={profile} />
-          </TabsContent>
-          <TabsContent value="appearance">
-            <AppearanceTab />
-          </TabsContent>
-          <TabsContent value="workspaces">
-            <WorkspacesTab />
-          </TabsContent>
-          <TabsContent value="account">
-            <AccountTab />
-          </TabsContent>
-        </Tabs>
-      </div>
-    </MainLayout>
+        <TabsContent value="profile">
+          <ProfileTab profile={profile} />
+        </TabsContent>
+        <TabsContent value="appearance">
+          <AppearanceTab />
+        </TabsContent>
+        <TabsContent value="workspaces">
+          <WorkspacesTab />
+        </TabsContent>
+        <TabsContent value="account">
+          <AccountTab />
+        </TabsContent>
+      </Tabs>
+    </div>
   )
 }
+
+SettingsPage.layout = (page: ReactNode) => <MainLayout>{page}</MainLayout>
