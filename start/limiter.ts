@@ -213,3 +213,14 @@ export const authIpThrottle = limiter.define('auth-ip', (ctx) =>
 export const verificationThrottle = limiter.define('verification-resend', (ctx) =>
   limiter.allowRequests(1).every('1 minute').usingKey(`verification_${ctx.auth.user!.id}`)
 )
+
+/** Every invitation sends an email to an address the app does not know. */
+export const invitationThrottle = limiter.define('invitation', (ctx) =>
+  limiter
+    .allowRequests(30)
+    .every('1 hour')
+    .usingKey(`invitation_${ctx.auth.user!.id}`)
+    .limitExceeded((error) => {
+      error.setMessage('Too many invitations. Please try again later.')
+    })
+)
