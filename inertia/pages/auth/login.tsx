@@ -10,22 +10,26 @@ export default function LoginPage() {
 
   return (
     <>
-      <Head title="Login" />
+      <Head title="Sign in" />
       <AuthSplitLayout
         title="Sign in"
-        subtitle="Enter your email and password to access your account"
+        subtitle="Use the email or username of your account."
         panelTitle={`Welcome back to ${application.name}`}
-        panelDescription="Secure account access, global RBAC, active-workspace context and a typed full-stack foundation."
+        panelDescription="You come back to the workspace you belong to, with the access your role gives you."
         features={[
           {
-            title: 'Role-based access',
-            description: 'Global roles and contextual permissions',
+            title: 'Access by role',
+            description: 'You only see what your role allows',
             icon: ShieldCheck,
           },
-          { title: 'Multi-tenant', description: 'Switch workspaces in one click', icon: Users },
           {
-            title: 'Account lifecycle',
-            description: 'JWT auth, verification and password recovery',
+            title: 'Many workspaces',
+            description: 'Switch between them from the sidebar',
+            icon: Users,
+          },
+          {
+            title: 'Your account, your call',
+            description: 'Recover the password or delete the account yourself',
             icon: Zap,
           },
         ]}

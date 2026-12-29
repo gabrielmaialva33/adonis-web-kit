@@ -14,26 +14,26 @@ export default function RegisterPage({ errors }: RegisterPageProps) {
 
   return (
     <>
-      <Head title="Register" />
+      <Head title="Create account" />
       <AuthSplitLayout
         title="Create account"
-        subtitle="Enter your information to create your account"
+        subtitle="It takes a minute. We email you a link to confirm the address."
         panelTitle={`Join ${application.name}`}
-        panelDescription="Create an account with secure authentication, workspace onboarding, file management and recovery flows already wired."
+        panelDescription="Your account starts with a workspace of its own, ready for files and people."
         features={[
           {
             title: 'Secure by default',
-            description: 'Argon2 hashing and JWT sessions',
+            description: 'Passwords are hashed and never stored as typed',
             icon: Lock,
           },
           {
-            title: 'Batteries included',
-            description: 'Files, audits and rate limiting',
+            title: 'Kept apart',
+            description: 'Files stay inside the workspace they were added to',
             icon: Layers,
           },
           {
-            title: 'Ship faster',
-            description: 'Skip the boilerplate, build features',
+            title: 'Nothing to set up',
+            description: 'Sign in and start using it',
             icon: Rocket,
           },
         ]}
