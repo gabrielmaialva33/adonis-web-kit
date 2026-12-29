@@ -57,11 +57,8 @@ declare module '@adonisjs/inertia/types' {
     }
 
     // Error pages
-    'errors/not_found': {
-      error: Record<string, any>
-    }
-    'errors/server_error': {
-      error: Record<string, any>
-    }
+    'errors/forbidden': Record<string, never>
+    'errors/not_found': Record<string, never>
+    'errors/server_error': Record<string, never>
   }
 }

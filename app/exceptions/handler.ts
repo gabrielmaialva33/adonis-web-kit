@@ -2,6 +2,8 @@ import app from '@adonisjs/core/services/app'
 import { ExceptionHandler, type HttpContext } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
 
+import { flashErrorAndGoBack, isPageRequest } from '#shared/http/page_request'
+
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
    * In debug mode, the exception handler will display verbose errors
@@ -21,8 +23,8 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * to return the HTML contents to send as a response.
    */
   protected statusPages: Record<StatusPageRange, StatusPageRenderer> = {
-    '404': (error, { inertia }) => inertia.render('errors/not_found', { error }),
-    '500..599': (error, { inertia }) => inertia.render('errors/server_error', { error }),
+    '404': (_error, { inertia }) => inertia.render('errors/not_found', {}),
+    '500..599': (_error, { inertia }) => inertia.render('errors/server_error', {}),
   }
 
   /**
@@ -79,6 +81,10 @@ export default class HttpExceptionHandler extends ExceptionHandler {
         ctx.response.header('x-ratelimit-limit', rateLimitError.response.limit)
         ctx.response.header('x-ratelimit-remaining', rateLimitError.response.remaining)
         ctx.response.header('retry-after', rateLimitError.response.availableIn)
+      }
+
+      if (isPageRequest(ctx) && ctx.request.method() !== 'GET') {
+        return flashErrorAndGoBack(ctx, rateLimitError.message || 'Too many requests')
       }
 
       return ctx.response.status(429).json({
