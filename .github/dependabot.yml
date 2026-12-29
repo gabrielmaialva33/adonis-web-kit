@@ -1,0 +1,31 @@
+# Dependabot opens version updates for pnpm 11 but no security alerts yet, so
+# .github/workflows/audit.yml checks advisories every week.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Aliased to TypeScript 6 and 7 side by side, see CLAUDE.md.
+      - dependency-name: typescript
+      - dependency-name: typescript-native
+      # Must match the ioredis major that @adonisjs/redis installs.
+      - dependency-name: ioredis
+        update-types: ['version-update:semver-major']
+      # Follows the Node.js version in .nvmrc.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
