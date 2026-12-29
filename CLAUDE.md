@@ -137,6 +137,7 @@ Each module owns its slice end to end. A module typically wires
 
 - **app/**: React entry points
 - **pages/**: page components (auth/login, auth/register, dashboard, users/{index,create,edit}, files, errors, home, ui_demo)
+- **config/menu.ts**: menu, active item and breadcrumb, grouped by scope (workspace, all workspaces, account)
 - **layouts/**: admin shell — `main_layout` (sidebar + header with tenant switcher, user menu, theme toggle) and `auth/auth_split_layout`
 - **components/ui/**: ~78 Metronic (shadcn-style) components, kebab-case (button, card, data-grid, form, dialog, drawer, command, calendar, chart, …)
 - **components/ui/core/**: legacy components, in transition out
@@ -195,6 +196,15 @@ The UI is built on a **Metronic (shadcn-style) component library** under
 (`inertia/layouts/main_layout.tsx`) provides a sidebar + header with a **tenant switcher**, user
 menu, and theme toggle (`next-themes`). Legacy components live in `inertia/components/ui/core/`
 and are being phased out — prefer the top-level `ui/` components for new work.
+
+UI conventions (`inertia/tests/ui_rules.test.ts` enforces the first two):
+
+- Colors come from the tokens in `inertia/css/app.css`, never from the Tailwind palette.
+- Use `Button`, `ConfirmDialog` and `DateTime`, not a bare `<button>`, browser dialogs or `toLocale*String()`.
+- Signed-in pages set `Page.layout = (page) => <MainLayout>{page}</MainLayout>` and open with `PageHeader`.
+- Give feedback with `session.flash('success' | 'error', message)` (toast) and form errors with
+  `session.flashInputErrors({ general: message })`. Inertia does not read `session.flash('errors', …)`.
+- Pass plain data to `inertia.render()`: serialize models first, or the server render gets Luxon dates.
 
 ### Database
 
