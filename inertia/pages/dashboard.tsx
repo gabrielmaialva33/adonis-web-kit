@@ -110,7 +110,8 @@ function GrowthCard({ signups }: { signups: DashboardStats['signups'] }) {
                 dataKey="users"
                 position="top"
                 offset={8}
-                className="fill-foreground font-medium"
+                fill="var(--foreground)"
+                fontWeight={500}
               />
             </Bar>
           </BarChart>
