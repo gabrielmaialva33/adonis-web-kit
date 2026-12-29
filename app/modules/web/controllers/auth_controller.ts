@@ -95,7 +95,7 @@ export default class InertiaAuthController {
       if (!emailVerificationSent) {
         session.flash(
           'error',
-          'Your account was created, but the verification email could not be delivered. Try resending it later.'
+          'Your account was created, but the verification email could not be sent. Try resending it later.'
         )
       }
 
