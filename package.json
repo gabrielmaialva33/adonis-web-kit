@@ -22,7 +22,9 @@
   "scripts": {
     "start": "node bin/server.js",
     "build": "node --import=@poppinss/ts-exec ace.js build",
-    "dev": "node --import=@poppinss/ts-exec ace.js serve --hmr",
+    "dev": "pnpm run \"/^dev:/\"",
+    "dev:server": "node --import=@poppinss/ts-exec ace.js serve --hmr",
+    "dev:queue": "node --import=@poppinss/ts-exec ace.js queue:listen",
     "test": "node --import=@poppinss/ts-exec ace.js test unit",
     "test:e2e": "node --import=@poppinss/ts-exec ace.js test",
     "test:ui": "vitest run",
