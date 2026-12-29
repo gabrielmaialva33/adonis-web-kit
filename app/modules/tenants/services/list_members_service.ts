@@ -18,11 +18,22 @@ export type MemberListItem = {
   joined_at: string | null
 }
 
+export type MemberListResult = {
+  meta: {
+    total: number
+    perPage: number
+    currentPage: number
+    lastPage: number
+    firstPage: number
+  }
+  data: MemberListItem[]
+}
+
 @inject()
 export default class ListMembersService {
   constructor(private membershipRepository: MembershipRepository) {}
 
-  async run({ tenantId, page = 1, perPage = 20 }: ListMembersOptions) {
+  async run({ tenantId, page = 1, perPage = 20 }: ListMembersOptions): Promise<MemberListResult> {
     const paginator = await this.membershipRepository.paginateForTenant(
       tenantId,
       Math.max(1, Math.trunc(page) || 1),
@@ -37,15 +48,13 @@ export default class ListMembersService {
         lastPage: paginator.lastPage,
         firstPage: paginator.firstPage,
       },
-      data: paginator.all().map(
-        (membership): MemberListItem => ({
-          id: membership.user.id,
-          full_name: membership.user.full_name,
-          email: membership.user.email,
-          role: membership.role,
-          joined_at: membership.created_at.toISO(),
-        })
-      ),
+      data: paginator.all().map((membership): MemberListItem => ({
+        id: membership.user.id,
+        full_name: membership.user.full_name,
+        email: membership.user.email,
+        role: membership.role,
+        joined_at: membership.created_at.toISO(),
+      })),
     }
   }
 }

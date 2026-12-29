@@ -7,6 +7,10 @@
  * an empty object.
  */
 import type { FileListResult } from '#modules/files/services/list_files_service'
+import type IMembership from '#modules/tenants/interfaces/membership_interface'
+import type { InvitationPreview } from '#modules/tenants/services/find_invitation_service'
+import type { InvitationListItem } from '#modules/tenants/services/list_invitations_service'
+import type { MemberListResult } from '#modules/tenants/services/list_members_service'
 import type { DashboardStats } from '#modules/web/services/get_dashboard_stats_service'
 import type { WebRole } from '#modules/web/services/list_roles_with_permissions_service'
 import type { WebPermission } from '#modules/web/services/list_all_permissions_service'
@@ -21,8 +25,8 @@ type SettingsProfile = {
 declare module '@adonisjs/inertia/types' {
   interface InertiaPages {
     // Auth
-    'auth/login': Record<string, never>
-    'auth/register': Record<string, never>
+    'auth/login': { email: string }
+    'auth/register': { email: string }
     'auth/forgot_password': Record<string, never>
     'auth/reset_password': { token: string }
 
@@ -34,6 +38,15 @@ declare module '@adonisjs/inertia/types' {
 
     // Files
     'files/index': { files: FileListResult }
+
+    // Members
+    'members/index': {
+      members: MemberListResult
+      invitations: InvitationListItem[]
+      manageableRoles: IMembership.Role[]
+      newInvitation: { email: string; url: string; email_queued: boolean } | null
+    }
+    'invitations/show': { token: string; invitation: InvitationPreview | null }
 
     // Roles
     'roles/index': { roles: WebRole[] }
