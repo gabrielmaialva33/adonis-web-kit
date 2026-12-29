@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Head } from '@inertiajs/react'
 import { FileText, Users, DollarSign, TrendingUp, Calendar, CheckCircle, Clock } from 'lucide-react'
 import { MainLayout } from '~/layouts'
 import { AnimatedPage } from '~/components/animated_page'
+import { PageHeader } from '~/components/page_header'
 import { ThemeCustomizer } from '~/components/theme_customizer'
 import { ThemeStatus } from '~/components/theme/theme_status'
 import { Button } from '~/components/ui/core/button'
@@ -99,18 +100,16 @@ export default function UiDemoPage() {
   ]
 
   return (
-    <MainLayout>
-      <Head title="UI Components Demo" />
+    <>
+      <Head title="Components" />
 
       <AnimatedPage>
         <div className="space-y-8">
           {/* Page Header */}
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">UI Components Demo</h1>
-            <p className="text-muted-foreground mt-2">
-              Showcase of new UI components and enhancements
-            </p>
-          </div>
+          <PageHeader
+            title="Components"
+            description="A tour of the interface pieces. Only served while demo pages are enabled."
+          />
 
           <Tabs defaultValue="components" className="space-y-6">
             <TabsList>
@@ -380,6 +379,8 @@ export default function UiDemoPage() {
 
       {/* Theme Customizer */}
       <ThemeCustomizer />
-    </MainLayout>
+    </>
   )
 }
+
+UiDemoPage.layout = (page: ReactNode) => <MainLayout>{page}</MainLayout>

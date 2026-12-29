@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Head } from '@inertiajs/react'
 import { createColumnHelper, useTable, type ColumnOrderState } from '@tanstack/react-table'
 import { arrayMove } from '@dnd-kit/sortable'
@@ -232,7 +232,7 @@ export default function DataGridDemoPage() {
   const idsDasLinhas = useMemo(() => linhas.map((linha) => linha.id), [linhas])
 
   return (
-    <MainLayout>
+    <div className="space-y-6">
       <Head title="Data grid" />
 
       <PageHeader
@@ -290,6 +290,8 @@ export default function DataGridDemoPage() {
           </DataGrid>
         </CardContent>
       </Card>
-    </MainLayout>
+    </div>
   )
 }
+
+DataGridDemoPage.layout = (page: ReactNode) => <MainLayout>{page}</MainLayout>
