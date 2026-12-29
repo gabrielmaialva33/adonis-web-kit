@@ -1,11 +1,11 @@
-export default function ServerError(props: { error: any }) {
-  return (
-    <>
-      <div className="container">
-        <div className="title">Server Error</div>
+import { ErrorPage } from '~/components/error_page'
 
-        <span>{props.error.message}</span>
-      </div>
-    </>
+export default function ServerErrorPage() {
+  return (
+    <ErrorPage
+      status={500}
+      title="The server could not finish this request"
+      description="Nothing you typed caused it. Try again in a moment; if it keeps happening, tell whoever runs this application."
+    />
   )
 }

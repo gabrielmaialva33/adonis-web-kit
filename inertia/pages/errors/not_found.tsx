@@ -1,11 +1,11 @@
-export default function NotFound() {
-  return (
-    <>
-      <div className="container">
-        <div className="title">Page not found</div>
+import { ErrorPage } from '~/components/error_page'
 
-        <span>This page does not exist.</span>
-      </div>
-    </>
+export default function NotFoundPage() {
+  return (
+    <ErrorPage
+      status={404}
+      title="Page not found"
+      description="The address may be mistyped, or the page was moved or removed."
+    />
   )
 }
