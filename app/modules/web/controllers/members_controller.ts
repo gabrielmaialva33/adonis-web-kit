@@ -88,7 +88,10 @@ export default class InertiaMembersController {
       userId: Number(params.id),
       role,
     })
-    session.flash('success', `${member.user.full_name} is now ${member.role}.`)
+    session.flash(
+      'success',
+      `${member.user.full_name} is now ${IMembership.ROLE_PHRASES[member.role]}.`
+    )
 
     return response.redirect().back()
   }
