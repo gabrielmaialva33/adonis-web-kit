@@ -137,17 +137,10 @@ test.group('Profile validation', (group) => {
 
     response.assertStatus(302)
     response.assertHeader('location', '/settings')
-    const errors = response.flashMessages().errors
-    if (!Array.isArray(errors)) {
-      throw new Error('Expected flashed validation errors to be an array')
-    }
-    assert.includeDeepMembers(errors, [
-      {
-        field: 'username',
-        rule: 'database.unique',
-        message: 'The username has already been taken',
-      },
-    ])
+    // The bag the Inertia middleware turns into `errors.username` on the next page.
+    response.assertFlashMessage('inputErrorsBag', {
+      username: ['The username has already been taken'],
+    })
     await user.refresh()
     assert.equal(user.username, 'profile-owner')
   })

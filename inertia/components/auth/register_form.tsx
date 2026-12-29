@@ -1,16 +1,13 @@
 import { FormEvent } from 'react'
-import { useForm } from '@inertiajs/react'
+import { useForm, usePage } from '@inertiajs/react'
 import { Loader2 } from 'lucide-react'
 
 import { Button } from '~/components/ui/button'
 import { Field } from '~/components/forms/field'
 import { FormAlert } from '~/components/forms/form_alert'
 
-interface RegisterFormProps {
-  errors?: Record<string, string>
-}
-
-export function RegisterForm({ errors: serverErrors }: RegisterFormProps = {}) {
+export function RegisterForm() {
+  const { errors: sharedErrors } = usePage().props as { errors?: Record<string, string> }
   const { data, setData, post, processing, errors } = useForm({
     full_name: '',
     email: '',
@@ -19,8 +16,6 @@ export function RegisterForm({ errors: serverErrors }: RegisterFormProps = {}) {
     password_confirmation: '',
   })
 
-  const generalError = serverErrors?.general
-
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     post('/register')
@@ -28,7 +23,7 @@ export function RegisterForm({ errors: serverErrors }: RegisterFormProps = {}) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <FormAlert message={generalError} />
+      <FormAlert message={sharedErrors?.general} />
 
       <Field
         label="Full name"

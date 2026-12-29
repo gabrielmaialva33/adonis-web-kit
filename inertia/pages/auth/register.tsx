@@ -5,11 +5,7 @@ import { RegisterForm } from '~/components/auth'
 import { useApp } from '~/hooks/use_app'
 import { AuthSplitLayout } from '~/layouts/auth/auth_split_layout'
 
-interface RegisterPageProps {
-  errors?: Record<string, string>
-}
-
-export default function RegisterPage({ errors }: RegisterPageProps) {
+export default function RegisterPage() {
   const application = useApp()
 
   return (
@@ -46,7 +42,7 @@ export default function RegisterPage({ errors }: RegisterPageProps) {
           </>
         }
       >
-        <RegisterForm errors={errors} />
+        <RegisterForm />
       </AuthSplitLayout>
     </>
   )

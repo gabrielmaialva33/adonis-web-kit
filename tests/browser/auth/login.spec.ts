@@ -48,18 +48,26 @@ test.group('Auth login', () => {
     // Submit form
     await page.click('button[type="submit"]:has-text("Sign in")')
 
-    // Should stay on login page and show error
+    // The page stays and says what went wrong
+    await page
+      .getByRole('alert')
+      .filter({ hasText: /invalid/i })
+      .waitFor()
     await page.waitForURL('/login')
+  })
 
-    // Check for error message (could be in various forms)
-    const hasError =
-      (await page
-        .locator('.error, .alert-error, [role="alert"], .text-red-500, .text-destructive')
-        .count()) > 0
-    if (!hasError) {
-      // Alternative: check if form is still visible (indicating failed login)
-      await page.locator('input[name="uid"]').waitFor()
-    }
+  test('should show the server error next to the field', async ({ browserContext }) => {
+    const user = await UserFactory.create()
+    const page = await browserContext.newPage()
+    await page.goto('/register')
+
+    await page.fill('input[name="full_name"]', 'Someone Else')
+    await page.fill('input[name="email"]', user.email)
+    await page.fill('input[name="password"]', 'password123')
+    await page.fill('input[name="password_confirmation"]', 'password123')
+    await page.click('button[type="submit"]')
+
+    await page.getByText('The email has already been taken').waitFor()
   })
 
   test('should show validation errors for empty fields', async ({ browserContext }) => {

@@ -53,8 +53,10 @@ export default class InertiaAuthController {
       session.flash('success', 'Password reset successfully. You can now sign in.')
       return response.redirect().toPath('/login')
     } catch (error) {
+      if (error && typeof error === 'object' && 'messages' in error) throw error
+
       const message = error instanceof Error ? error.message : 'Unable to reset password'
-      session.flash('errors', { general: message })
+      session.flashInputErrors({ general: message })
       return response.redirect().back()
     }
   }
@@ -74,7 +76,7 @@ export default class InertiaAuthController {
       return response.redirect('/dashboard')
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Invalid credentials'
-      session.flash('errors', { general: message })
+      session.flashInputErrors({ general: message })
       return response.redirect().back()
     }
   }
@@ -104,12 +106,11 @@ export default class InertiaAuthController {
 
       return response.redirect('/dashboard')
     } catch (error) {
-      if (error && typeof error === 'object' && 'messages' in error) {
-        session.flash('errors', error.messages as Record<string, unknown>)
-      } else {
-        const message = error instanceof Error ? error.message : 'Registration failed'
-        session.flash('errors', { general: message })
-      }
+      // Field errors belong to the exception handler, which flashes them per field.
+      if (error && typeof error === 'object' && 'messages' in error) throw error
+
+      const message = error instanceof Error ? error.message : 'Registration failed'
+      session.flashInputErrors({ general: message })
       return response.redirect().back()
     }
   }

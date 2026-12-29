@@ -60,8 +60,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
           errors: validationError.messages || [],
         })
       }
-      ctx.session.flashAll()
-      ctx.session.flash('errors', validationError.messages || {})
+      ctx.session.flashValidationErrors(validationError)
       return ctx.response.redirect().back()
     }
 

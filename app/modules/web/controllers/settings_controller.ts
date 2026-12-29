@@ -55,7 +55,7 @@ export default class InertiaSettingsController {
         throw error
       }
 
-      session.flash('errors', {
+      session.flashInputErrors({
         general: error instanceof Error ? error.message : 'Unable to delete account',
       })
       return response.redirect().back()
