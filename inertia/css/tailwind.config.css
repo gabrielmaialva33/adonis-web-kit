@@ -4,7 +4,7 @@
 
 /* Theme and sidebar state both live on <html>, so they apply before React loads. */
 @custom-variant dark (&:is(.dark *));
-@custom-variant rail (&:is([data-sidebar='collapsed'] *));
+@custom-variant rail (&:is([data-sidebar='collapsed'] [data-rail] *));
 
 /**
  * Maps the semantic tokens declared in app.css to Tailwind utilities.
