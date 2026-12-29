@@ -58,7 +58,7 @@ dividem um `package.json`, um type checker e um pipeline de CI.
 <table>
   <tr>
     <td width="33%" valign="top"><h3>🔐 Ciclo de conta completo</h3>JWT de acesso (15 min na API, 1 h na web), refresh token opaco rotativo guardado como HMAC, verificação de e-mail, recuperação de senha, tokens de API e exclusão da própria conta.</td>
-    <td width="33%" valign="top"><h3>🏢 Multi-tenancy N:N</h3>Usuários pertencem a vários workspaces pelo <code>user_tenants</code>; o ativo vai no JWT verificado e toda requisição confere a participação.</td>
+    <td width="33%" valign="top"><h3>🏢 Multi-tenancy N:N</h3>Usuários pertencem a vários workspaces pelo <code>user_tenants</code>; o ativo vai no JWT verificado e toda requisição confere a participação. Dá para convidar por e-mail ou link, trocar papéis e sair.</td>
     <td width="33%" valign="top"><h3>👥 RBAC com herança</h3>Papéis e permissões globais, permissões diretas e temporárias por usuário, herança entre papéis, checagem de dono e cache de permissões no Redis.</td>
   </tr>
   <tr>
@@ -168,7 +168,7 @@ registra o próprio `routes.ts`:
 | `users`       | CRUD de usuários com exclusão lógica (`is_deleted`)                           | `/api/v1/users`                  |
 | `roles`       | Listagem e atribuição de papéis                                               | `/api/v1/admin/roles`            |
 | `permissions` | Catálogo de permissões, concessões por papel e usuário, herança, cache        | `/api/v1/admin`                  |
-| `tenants`     | Workspaces, participação e troca                                              | `/api/v1/tenants`                |
+| `tenants`     | Workspaces, membros, convites e troca                                         | `/api/v1/tenants`                |
 | `files`       | Upload, listagem e exclusão dentro do workspace ativo                         | `/api/v1/files`                  |
 | `audits`      | Log de auditoria das requisições que alteram dados                            | —                                |
 | `health`      | Checagens de prontidão                                                        | `/api/v1/health`                 |
@@ -196,6 +196,23 @@ serviço de ownership) e as exceções tipadas em `app/exceptions/`. Os imports 
 Papéis, permissões e logs de auditoria são **globais**; dado de workspace declara um `tenant_id` não nulo. O cadastro
 pode criar um workspace pessoal (`REGISTRATION_WORKSPACE_MODE=personal`) ou deixar o onboarding para o produto
 (`none`).
+
+### Membros e convites
+
+A página **Members** e `/api/v1/tenants/{members,invitations}` seguem o papel da pessoa **naquele workspace**, não as
+permissões globais. As regras ficam em
+[`membership_policy.ts`](app/modules/tenants/services/membership_policy.ts):
+
+| Papel    | Pode                                                                  |
+| :------- | :-------------------------------------------------------------------- |
+| `owner`  | Convidar admins e membros, trocar qualquer papel, remover qualquer um |
+| `admin`  | Convidar membros, revogar esses convites e remover membros comuns     |
+| `member` | Ver quem está no workspace e sair dele                                |
+
+- O convite vai por e-mail **e** como link para copiar. Vale uma vez, por 7 dias, e só para uma conta com o endereço
+  convidado. O banco guarda um HMAC do token, então o link só aparece quando é criado.
+- O workspace sempre mantém um owner: o último não sai, não muda de papel e não apaga a conta enquanto houver outros.
+- Quem é removido do workspace que estava aberto cai em outro dos seus na próxima página. Na API, recebe 403.
 
 ### Rotação do refresh token
 

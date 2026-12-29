@@ -57,7 +57,7 @@ Inertia, and both share one `package.json`, one type checker and one CI pipeline
 <table>
   <tr>
     <td width="33%" valign="top"><h3>🔐 Full account lifecycle</h3>Access JWTs (15 min on the API, 1 h on the web), rotating opaque refresh tokens stored as HMACs, email verification, password reset, API tokens and self-deletion.</td>
-    <td width="33%" valign="top"><h3>🏢 N:N multi-tenancy</h3>Users belong to many workspaces through <code>user_tenants</code>; the active one rides in the verified JWT and every request checks membership.</td>
+    <td width="33%" valign="top"><h3>🏢 N:N multi-tenancy</h3>Users belong to many workspaces through <code>user_tenants</code>; the active one rides in the verified JWT and every request checks membership. Invite by email or link, change roles, leave.</td>
     <td width="33%" valign="top"><h3>👥 RBAC with inheritance</h3>Global roles, permissions, direct user grants, temporary permissions, role inheritance, ownership checks and a Redis permission cache.</td>
   </tr>
   <tr>
@@ -166,7 +166,7 @@ own `routes.ts`:
 | `users`       | User CRUD with soft delete (`is_deleted`)                             | `/api/v1/users`                  |
 | `roles`       | Role listing and assignment                                           | `/api/v1/admin/roles`            |
 | `permissions` | Permission catalog, role and user grants, inheritance, cache          | `/api/v1/admin`                  |
-| `tenants`     | Workspaces, membership and switching                                  | `/api/v1/tenants`                |
+| `tenants`     | Workspaces, members, invitations and switching                        | `/api/v1/tenants`                |
 | `files`       | Upload, listing and deletion inside the active workspace              | `/api/v1/files`                  |
 | `audits`      | Audit log of mutating requests                                        | —                                |
 | `health`      | Readiness checks                                                      | `/api/v1/health`                 |
@@ -193,6 +193,23 @@ ownership service) and typed exceptions in `app/exceptions/`. Imports use the pa
 
 Roles, permissions and audit logs are **global**; workspace data declares a non-null `tenant_id`. Registration can
 create a personal workspace (`REGISTRATION_WORKSPACE_MODE=personal`) or leave onboarding to the product (`none`).
+
+### Members and invitations
+
+The **Members** page and `/api/v1/tenants/{members,invitations}` follow the role a person has **in that workspace**, not
+their global permissions. The rules live in
+[`membership_policy.ts`](app/modules/tenants/services/membership_policy.ts):
+
+| Role     | Can                                                               |
+| :------- | :---------------------------------------------------------------- |
+| `owner`  | Invite admins and members, change any role, remove anyone         |
+| `admin`  | Invite members, revoke those invitations and remove plain members |
+| `member` | See who is in the workspace, and leave it                         |
+
+- An invitation goes by email **and** as a link to copy. It works once, for 7 days, and only for an account with the
+  invited address. The database keeps an HMAC of the token, so the link is shown only when it is created.
+- A workspace always keeps an owner: the last one cannot leave, step down or delete their account while others are in.
+- Someone removed from the workspace they had open lands on another of theirs on the next page. API calls get a 403.
 
 ### Refresh token rotation
 
