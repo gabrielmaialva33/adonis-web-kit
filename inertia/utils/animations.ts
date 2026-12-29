@@ -106,7 +106,7 @@ export const hoverScale = {
 
 export const hoverGlow = {
   whileHover: {
-    boxShadow: '0 0 20px rgba(var(--primary), 0.3)',
+    boxShadow: '0 0 20px color-mix(in srgb, var(--primary) 30%, transparent)',
   },
 }
 
