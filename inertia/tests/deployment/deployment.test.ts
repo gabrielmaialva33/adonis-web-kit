@@ -10,7 +10,7 @@ import dockerignore from '@balena/dockerignore'
 const root = new URL('../../../', import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8')
 const manifest = JSON.parse(read('package.json'))
-const compose = parse(read('docker-compose.yml'))
+const compose = parse(read('docker-compose.yml'), { merge: true })
 const dockerfile = read('Dockerfile')
 const workdir = dockerfile.match(/^WORKDIR\s+(\S+)/m)![1]
 const require = createRequire(import.meta.url)
