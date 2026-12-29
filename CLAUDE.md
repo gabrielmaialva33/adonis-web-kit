@@ -111,9 +111,9 @@ app/
 │   ├── permissions/  controllers/ services/ repositories/ models/ validators/ interfaces/ routes.ts
 │   ├── files/        controllers/ services/ models/ routes.ts
 │   ├── audits/       services/ models/
-│   ├── tenants/      controllers/ models/ routes.ts
+│   ├── tenants/      controllers/ services/ repositories/ models/ validators/ routes.ts
 │   ├── health/       controllers/ routes.ts
-│   └── web/          controllers/ services/ routes.ts   # Inertia pages (login, dashboard, users, files, tenant switch)
+│   └── web/          controllers/ services/ routes.ts   # Inertia pages (login, dashboard, users, files, members, tenant switch)
 ├── shared/         # cross-cutting concerns
 │   ├── middleware/   auth, guest, acl, permission, ownership, tenant, locale, inertia, …
 │   ├── services/     ownership_service
@@ -167,12 +167,19 @@ The app is multi-tenant with an **N:N** relationship:
   3. fallback: the user's first tenant (via `user_tenants`)
 
   It **always enforces membership** — resolving a tenant the user doesn't belong to throws
-  `ForbiddenException`. If nothing resolves, the request continues without `ctx.tenant`.
+  `ForbiddenException`. If nothing resolves, the request continues without `ctx.tenant`. A browser
+  GET whose cookie names a workspace the user left falls back to another one and renews the cookie.
+
+- **Members and invitations** are authorized by the workspace role through `MembershipPolicy`, not by
+  global permissions. Services lock the tenant row (`MembershipRepository.lockTenant`) before any
+  membership change, so a workspace never loses its last owner. `tenant_invitations` holds only
+  pending rows, with the token hashed.
 
 - **Endpoints:**
   - API: `GET /api/v1/tenants/me` (lists tenants + the user's role in each),
     `POST /api/v1/tenants/switch` (validates membership, mints fresh tokens with the new `tenantId`)
-  - Web (Inertia): `POST /tenant/switch` (re-mints the JWT **cookie** with the new `tenantId`)
+  - API: `/api/v1/tenants/members`, `/api/v1/tenants/invitations` and `POST …/invitations/accept`
+  - Web (Inertia): `/members`, `/invitations/:token` and `POST /tenant/switch` (re-mints the JWT **cookie** with the new `tenantId`)
 - **Global (NOT tenant-scoped):** `roles`, `permissions`, and `audit_logs` are global.
 
 ### Authentication & Authorization
