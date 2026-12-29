@@ -14,7 +14,12 @@ allowBuilds:
 peerDependencyRules:
   allowedVersions:
     '@adonisjs/drive@4.0.0>@google-cloud/storage': '^8.2.0'
-# bullmq 5 pins semver 7.8.5 exactly, which is affected by GHSA-rfgr-cjwv-66j6.
-# Drop this once @rlanz/bull-queue resolves a bullmq that ships the patch.
+# @rlanz/bull-queue 3 asks for bullmq ^5, whose cron-parser 4 is affected by
+# GHSA-r9w7-75q6-r884 with no fix in that line. The wrapper only uses Queue and
+# Worker, unchanged for it in bullmq 6 (which needs ioredis as a direct
+# dependency). tests/functional/queue/ runs a real job through both.
+# Drop this once @rlanz/bull-queue accepts bullmq 6.
 overrides:
-  'bullmq>semver': '^7.8.6'
+  '@rlanz/bull-queue>bullmq': '^6.9.7'
+minimumReleaseAgeExclude:
+  - bullmq@6.9.7
