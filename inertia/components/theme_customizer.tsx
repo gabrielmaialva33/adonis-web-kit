@@ -2,13 +2,19 @@ import { Paintbrush } from 'lucide-react'
 import { Button } from '~/components/ui/core/button'
 import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/core/popover'
 import { Label } from '~/components/ui/core/label'
-import { useThemeConfig, type ThemeColor, type ThemeRadius } from '~/hooks/use_theme_config'
+import {
+  THEME_COLORS,
+  useThemeConfig,
+  type ThemeColor,
+  type ThemeRadius,
+} from '~/hooks/use_theme_config'
 import { cn } from '~/utils/cn'
 
 export function ThemeCustomizer() {
   const { config, setColor, setRadius, availableColors, availableRadius } = useThemeConfig()
 
   const colorLabels: Record<ThemeColor, string> = {
+    brand: 'Brand',
     blue: 'Blue',
     green: 'Green',
     purple: 'Purple',
@@ -53,23 +59,9 @@ export function ThemeCustomizer() {
                     config.color === color ? 'border-foreground shadow-sm' : 'border-transparent'
                   )}
                   style={{
-                    backgroundColor: `hsl(${
-                      color === 'blue'
-                        ? '217 91% 60%'
-                        : color === 'green'
-                          ? '142 76% 36%'
-                          : color === 'purple'
-                            ? '271 91% 65%'
-                            : color === 'red'
-                              ? '0 84% 60%'
-                              : color === 'orange'
-                                ? '25 95% 53%'
-                                : color === 'pink'
-                                  ? '340 82% 52%'
-                                  : color === 'teal'
-                                    ? '174 72% 56%'
-                                    : '243 75% 59%'
-                    })`,
+                    backgroundColor: THEME_COLORS[color].light
+                      ? `hsl(${THEME_COLORS[color].light})`
+                      : '#5a45ff',
                   }}
                   title={colorLabels[color]}
                 />

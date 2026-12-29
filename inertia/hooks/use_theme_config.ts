@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 
-export type ThemeColor = 'blue' | 'green' | 'purple' | 'red' | 'orange' | 'pink' | 'teal' | 'indigo'
+export type ThemeColor =
+  'brand' | 'blue' | 'green' | 'purple' | 'red' | 'orange' | 'pink' | 'teal' | 'indigo'
 
 export type ThemeRadius = 'none' | 'sm' | 'md' | 'lg' | 'xl'
 
@@ -9,7 +10,9 @@ interface ThemeConfig {
   radius: ThemeRadius
 }
 
-const THEME_COLORS = {
+/** `brand` keeps the token from app.css; the others override `--primary`. */
+export const THEME_COLORS = {
+  brand: { light: '', dark: '' },
   blue: {
     light: '217 91% 60%',
     dark: '217 91% 60%',
@@ -47,7 +50,7 @@ const THEME_COLORS = {
 const THEME_RADIUS = {
   none: '0',
   sm: '0.25rem',
-  md: '0.5rem',
+  md: '0.625rem',
   lg: '0.75rem',
   xl: '1rem',
 }
@@ -56,7 +59,7 @@ const STORAGE_KEY = 'app-theme-config'
 
 export function useThemeConfig() {
   const [config, setConfig] = useState<ThemeConfig>({
-    color: 'blue',
+    color: 'brand',
     radius: 'md',
   })
 
@@ -80,7 +83,8 @@ export function useThemeConfig() {
 
     // Apply color
     const colorValue = THEME_COLORS[newConfig.color][isDark ? 'dark' : 'light']
-    root.style.setProperty('--primary', colorValue)
+    if (colorValue) root.style.setProperty('--primary', `hsl(${colorValue})`)
+    else root.style.removeProperty('--primary')
 
     // Apply radius
     root.style.setProperty('--radius', THEME_RADIUS[newConfig.radius])
