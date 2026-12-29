@@ -5,6 +5,9 @@ import { test } from '@japa/runner'
 import { UserFactory } from '#database/factories/user_factory'
 import Membership from '#modules/tenants/models/membership'
 import Tenant from '#modules/tenants/models/tenant'
+import env from '#start/env'
+
+const baseURL = `http://${env.get('HOST')}:${env.get('PORT')}`
 
 test.group('Workspace invitation', () => {
   test('goes from the invite button to a new account inside the workspace', async ({
@@ -17,7 +20,7 @@ test.group('Workspace invitation', () => {
     const tenant = await Tenant.create({ name: `Studio ${id}`, slug: `studio-${id}` })
     await Membership.create({ user_id: owner.id, tenant_id: tenant.id, role: 'owner' })
 
-    const ownerContext = await browser.newContext()
+    const ownerContext = await browser.newContext({ baseURL })
     const page = await ownerContext.newPage()
     await page.goto('/login')
     await page.fill('input[name="uid"]', owner.email)
@@ -38,7 +41,7 @@ test.group('Workspace invitation', () => {
     await page.keyboard.press('Escape')
     await page.getByText('1 pending invitation').waitFor()
 
-    const guestContext = await browser.newContext()
+    const guestContext = await browser.newContext({ baseURL })
     const guest = await guestContext.newPage()
     await guest.goto(new URL(url).pathname)
     await guest.getByRole('heading', { name: `Join Studio ${id}` }).waitFor()
