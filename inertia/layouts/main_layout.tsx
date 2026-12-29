@@ -1,45 +1,40 @@
-import { usePage } from '@inertiajs/react'
-import { useState, type ReactNode } from 'react'
-import { Header } from './main/components/header'
-import { Sidebar } from './main/components/sidebar'
-import { cn } from '~/lib/utils'
+import type { ReactNode } from 'react'
+
+import { FlashToasts } from '~/components/flash_toasts'
+import { Header } from './main/header'
+import { Sidebar } from './main/sidebar'
 
 interface MainLayoutProps {
   children: ReactNode
 }
 
+/**
+ * Shell of the signed-in pages. Attach it as a persistent layout so the
+ * sidebar keeps its scroll and open menus between visits:
+ *
+ *   Page.layout = (page: ReactNode) => <MainLayout>{page}</MainLayout>
+ */
 export function MainLayout({ children }: MainLayoutProps) {
-  const [collapsed, setCollapsed] = useState(false)
-  const { flash } = usePage().props as {
-    flash?: { success?: string | null; error?: string | null }
-  }
-
   return (
-    <div className="min-h-screen bg-background">
-      <Header onToggleSidebar={() => setCollapsed((value) => !value)} collapsed={collapsed} />
-
-      <Sidebar isCollapsed={collapsed} />
-
-      <main
-        className={cn(
-          'min-h-[calc(100vh-4rem)] transition-[padding] duration-300',
-          collapsed ? 'lg:ps-[76px]' : 'lg:ps-[260px]'
-        )}
+    <>
+      <a
+        href="#content"
+        className="fixed start-4 top-3 z-50 -translate-y-20 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:translate-y-0"
       >
-        <div className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
-          {flash?.success && (
-            <div className="mb-4 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
-              {flash.success}
-            </div>
-          )}
-          {flash?.error && (
-            <div className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {flash.error}
-            </div>
-          )}
+        Skip to content
+      </a>
+      <Sidebar />
+      <div className="transition-[padding] duration-200 lg:ps-(--sidebar-width)">
+        <Header />
+        <main
+          id="content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-7xl p-4 outline-none sm:p-6 lg:p-8"
+        >
           {children}
-        </div>
-      </main>
-    </div>
+        </main>
+      </div>
+      <FlashToasts />
+    </>
   )
 }
