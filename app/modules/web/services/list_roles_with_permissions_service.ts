@@ -1,5 +1,6 @@
 import { inject } from '@adonisjs/core'
 
+import PermissionInheritanceService from '#modules/permissions/services/permission_inheritance_service'
 import RolesRepository from '#modules/roles/repositories/roles_repository'
 
 export type WebRolePermission = {
@@ -16,6 +17,8 @@ export type WebRole = {
   slug: string
   description: string | null
   users_count: number
+  /** Names of the roles whose permissions this one also grants. */
+  inherits: string[]
   permissions: WebRolePermission[]
 }
 
@@ -29,7 +32,10 @@ export type WebRole = {
  */
 @inject()
 export default class ListRolesWithPermissionsService {
-  constructor(private rolesRepository: RolesRepository) {}
+  constructor(
+    private rolesRepository: RolesRepository,
+    private inheritanceService: PermissionInheritanceService
+  ) {}
 
   async run(): Promise<WebRole[]> {
     const roles = await this.rolesRepository.list({
@@ -44,6 +50,9 @@ export default class ListRolesWithPermissionsService {
       slug: role.slug,
       description: role.description,
       users_count: Number(role.$extras.users_count ?? 0),
+      inherits: roles
+        .filter(({ slug }) => this.inheritanceService.canInheritFrom(role.slug, slug))
+        .map(({ name }) => name),
       permissions: role.permissions.map((permission) => ({
         id: permission.id,
         name: permission.name,

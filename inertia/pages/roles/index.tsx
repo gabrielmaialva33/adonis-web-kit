@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 
 import { EmptyState } from '~/components/empty_state'
 import { PageHeader } from '~/components/page_header'
-import { RoleBadge } from '~/components/role_badge'
 import { Badge } from '~/components/ui/badge'
 import {
   Card,
@@ -32,6 +31,7 @@ interface RoleRow {
   slug: string
   description: string | null
   users_count: number
+  inherits: string[]
   permissions: RolePermission[]
 }
 
@@ -42,22 +42,25 @@ interface RolesPageProps {
 function RoleCard({ role }: { role: RoleRow }) {
   return (
     <Card>
-      <CardHeader className="items-start py-4">
+      <CardHeader className="flex-nowrap items-start gap-4 py-4">
         <CardHeading>
-          <CardTitle className="flex items-center gap-2">
-            {role.name}
-            <RoleBadge role={role.slug} />
-          </CardTitle>
+          <CardTitle>{role.name}</CardTitle>
           {role.description && <CardDescription>{role.description}</CardDescription>}
         </CardHeading>
-        <p className="text-sm text-muted-foreground">
+        <p className="shrink-0 text-sm text-muted-foreground">
           {pluralize(role.users_count, 'person', 'people')}
         </p>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        {role.inherits.length > 0 && (
+          <p className="text-sm">
+            <span className="text-muted-foreground">Includes everything from</span>{' '}
+            {role.inherits.join(', ')}
+          </p>
+        )}
         {role.permissions.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Grants nothing on its own. People with this role only see public pages.
+            {role.inherits.length > 0 ? 'Adds no permission of its own.' : 'Grants no permission.'}
           </p>
         ) : (
           <dl className="space-y-3">
