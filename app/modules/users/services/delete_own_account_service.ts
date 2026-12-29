@@ -7,6 +7,7 @@ import { DateTime } from 'luxon'
 import BadRequestException from '#exceptions/bad_request_exception'
 import PasswordResetTokenRepository from '#modules/auth/repositories/password_reset_token_repository'
 import RefreshTokenRepository from '#modules/auth/repositories/refresh_token_repository'
+import LeaveAllTenantsService from '#modules/tenants/services/leave_all_tenants_service'
 import User from '#modules/users/models/user'
 import UsersRepository from '#modules/users/repositories/users_repository'
 
@@ -20,7 +21,8 @@ export default class DeleteOwnAccountService {
   constructor(
     private usersRepository: UsersRepository,
     private refreshTokenRepository: RefreshTokenRepository,
-    private passwordResetTokenRepository: PasswordResetTokenRepository
+    private passwordResetTokenRepository: PasswordResetTokenRepository,
+    private leaveAllTenantsService: LeaveAllTenantsService
   ) {}
 
   async run(userId: number, payload: DeleteOwnAccountPayload): Promise<void> {
@@ -44,6 +46,8 @@ export default class DeleteOwnAccountService {
 
     await db.transaction(async (client) => {
       const user = await User.query({ client }).where('id', userId).forUpdate().firstOrFail()
+      await this.leaveAllTenantsService.run(userId, client)
+
       const now = DateTime.now()
       const tombstone = `${user.id}-${randomUUID()}`
 
