@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import {
   createColumnHelper,
   useTable,
@@ -7,21 +7,13 @@ import {
   type PaginationState,
   type SortingState,
 } from '@tanstack/react-table'
-import { Edit, MoreVertical, Plus, Search, Trash2 } from 'lucide-react'
+import { MoreHorizontal, Pencil, Plus, Search, UserX, X } from 'lucide-react'
 
 import { MainLayout } from '~/layouts'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardHeading,
-  CardTitle,
-  CardToolbar,
-} from '~/components/ui/card'
+import { Card } from '~/components/ui/card'
 import { Button } from '~/components/ui/button'
-import { Input } from '~/components/ui/input'
+import { Input, InputWrapper } from '~/components/ui/input'
 import { Badge } from '~/components/ui/badge'
-import { Avatar, AvatarFallback } from '~/components/ui/avatar'
 import { DataGrid, DataGridContainer } from '~/components/ui/data-grid'
 import { dataGridFeatures, type DataGridFeatures } from '~/components/ui/data-grid-features'
 import { DataGridTable } from '~/components/ui/data-grid-table'
@@ -31,21 +23,14 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '~/components/ui/alert-dialog'
+import { ConfirmDialog } from '~/components/confirm_dialog'
+import { DateTime } from '~/components/date_time'
+import { EmptyState } from '~/components/empty_state'
 import { PageHeader } from '~/components/page_header'
+import { RoleBadge } from '~/components/role_badge'
+import { UserAvatar } from '~/components/user_avatar'
 import { useAuth } from '~/hooks/use_auth'
 import type { PaginatedResponse } from '~/types'
 
@@ -74,24 +59,6 @@ interface UsersPageProps {
 
 const columnHelper = createColumnHelper<DataGridFeatures, UserRow>()
 
-function initialsOf(name: string) {
-  return name
-    .split(' ')
-    .map((part) => part.charAt(0))
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-}
-
 export default function UsersPage({ users, search, sortBy, direction }: UsersPageProps) {
   const { can } = useAuth()
   const canCreate = can('users.create')
@@ -99,6 +66,7 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
   const canDelete = can('users.delete')
 
   const [userToDelete, setUserToDelete] = useState<UserRow | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [searchValue, setSearchValue] = useState(search)
 
   const currentPage = Number(users.meta.current_page)
@@ -151,11 +119,7 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
           header: ({ column }) => <DataGridColumnHeader column={column} title="Name" />,
           cell: ({ row }) => (
             <div className="flex items-center gap-3">
-              <Avatar className="size-8">
-                <AvatarFallback className="bg-primary/10 text-xs text-primary">
-                  {initialsOf(row.original.full_name)}
-                </AvatarFallback>
-              </Avatar>
+              <UserAvatar name={row.original.full_name} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{row.original.full_name}</p>
                 <p className="truncate text-xs text-muted-foreground">{row.original.email}</p>
@@ -175,9 +139,7 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
             return (
               <div className="flex flex-wrap gap-1">
                 {roles.map((role) => (
-                  <Badge key={role.id} variant="secondary" appearance="light" size="sm">
-                    {role.display_name ?? role.name}
-                  </Badge>
+                  <RoleBadge key={role.id} role={role.display_name ?? role.name} />
                 ))}
               </div>
             )
@@ -186,7 +148,7 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
         }),
         columnHelper.accessor('email_verified_at', {
           id: 'email_verified_at',
-          header: 'Status',
+          header: 'Email',
           cell: ({ row }) =>
             row.original.email_verified_at ? (
               <Badge variant="success" appearance="light" size="sm">
@@ -201,42 +163,45 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
         }),
         columnHelper.accessor('created_at', {
           id: 'created_at',
-          header: ({ column }) => <DataGridColumnHeader column={column} title="Created" />,
+          header: ({ column }) => <DataGridColumnHeader column={column} title="Joined" />,
           cell: ({ row }) => (
-            <span className="text-sm text-muted-foreground">
-              {formatDate(row.original.created_at)}
-            </span>
+            <DateTime
+              value={row.original.created_at}
+              className="whitespace-nowrap text-muted-foreground"
+            />
           ),
           enableSorting: true,
         }),
         columnHelper.display({
           id: 'actions',
           header: '',
+          size: 64,
           cell: ({ row }) => (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" mode="icon" size="sm" aria-label="Open user actions">
-                  <MoreVertical className="size-4" />
+                <Button
+                  variant="ghost"
+                  mode="icon"
+                  aria-label={`Actions for ${row.original.full_name}`}
+                >
+                  <MoreHorizontal aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                <DropdownMenuSeparator />
                 {canEdit && (
                   <DropdownMenuItem asChild>
                     <Link href={`/users/${row.original.id}/edit`}>
-                      <Edit className="size-4" />
+                      <Pencil aria-hidden />
                       Edit user
                     </Link>
                   </DropdownMenuItem>
                 )}
-                {canEdit && canDelete && <DropdownMenuSeparator />}
                 {canDelete && (
                   <DropdownMenuItem
                     variant="destructive"
                     onSelect={() => setUserToDelete(row.original)}
                   >
-                    <Trash2 className="size-4" />
+                    <UserX aria-hidden />
                     Deactivate user
                   </DropdownMenuItem>
                 )}
@@ -269,95 +234,108 @@ export default function UsersPage({ users, search, sortBy, direction }: UsersPag
     if (!userToDelete || !canDelete) return
     router.delete(`/users/${userToDelete.id}`, {
       preserveScroll: true,
-      onFinish: () => setUserToDelete(null),
+      onStart: () => setDeleting(true),
+      onFinish: () => {
+        setDeleting(false)
+        setUserToDelete(null)
+      },
     })
   }
 
+  const clearSearch = () => {
+    setSearchValue('')
+    navigate({ search: '', page: 1 })
+  }
+
   return (
-    <MainLayout>
+    <div className="space-y-6">
       <Head title="Users" />
 
-      <AlertDialog
-        open={Boolean(userToDelete)}
-        onOpenChange={(open) => !open && setUserToDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Deactivate user?</AlertDialogTitle>
-            <AlertDialogDescription>
-              <strong>{userToDelete?.full_name}</strong> will no longer be able to sign in and will
-              disappear from normal user listings.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Deactivate
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <div className="space-y-6">
-        <PageHeader
-          title="Users"
-          description="Manage application users and their global roles."
-          actions={
-            canCreate ? (
+      <PageHeader
+        title="Users"
+        description="Everyone who can sign in to the application, in any workspace."
+        actions={
+          canCreate && (
+            <Button asChild>
               <Link href="/users/create">
-                <Button variant="primary">
-                  <Plus className="size-4" />
-                  Add user
-                </Button>
+                <Plus aria-hidden />
+                New user
               </Link>
-            ) : undefined
-          }
-        />
+            </Button>
+          )
+        }
+      />
 
-        <Card>
-          <CardHeader>
-            <CardHeading>
-              <CardTitle>All users</CardTitle>
-            </CardHeading>
-            <CardToolbar>
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  navigate({ search: searchValue, page: 1 })
-                }}
-                className="relative"
-              >
-                <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="Search users..."
-                  className="w-full ps-9 sm:w-64"
-                  value={searchValue}
-                  onChange={(event) => setSearchValue(event.target.value)}
-                />
-              </form>
-            </CardToolbar>
-          </CardHeader>
-          <CardContent className="p-0">
-            <DataGrid
-              table={table}
-              recordCount={total}
-              tableLayout={{ rowBorder: true, headerBackground: true }}
-              emptyMessage="No users found."
-            >
-              <DataGridContainer border={false}>
-                <DataGridTable />
-              </DataGridContainer>
-              <div className="border-t p-4">
-                <DataGridPagination />
-              </div>
-            </DataGrid>
-          </CardContent>
-        </Card>
-      </div>
-    </MainLayout>
+      <Card>
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault()
+            navigate({ search: searchValue, page: 1 })
+          }}
+          className="flex gap-2 border-b p-4"
+        >
+          <InputWrapper className="max-w-sm">
+            <Search aria-hidden />
+            <Input
+              type="search"
+              aria-label="Search users"
+              placeholder="Search by name or email"
+              value={searchValue}
+              onChange={(event) => setSearchValue(event.target.value)}
+            />
+          </InputWrapper>
+          {search && (
+            <Button variant="ghost" onClick={clearSearch}>
+              <X aria-hidden />
+              Clear
+            </Button>
+          )}
+        </form>
+
+        <DataGrid
+          table={table}
+          recordCount={total}
+          tableLayout={{ rowBorder: true, headerBackground: true }}
+          emptyMessage={
+            <EmptyState
+              icon={Search}
+              title={search ? `No users match “${search}”` : 'No users yet'}
+              description={
+                search ? 'Check the spelling or search for part of the name.' : undefined
+              }
+              action={
+                search && (
+                  <Button variant="outline" onClick={clearSearch}>
+                    Clear search
+                  </Button>
+                )
+              }
+            />
+          }
+        >
+          <DataGridContainer border={false} className="overflow-x-auto">
+            <DataGridTable />
+          </DataGridContainer>
+          {total > 0 && (
+            <div className="border-t p-4">
+              <DataGridPagination />
+            </div>
+          )}
+        </DataGrid>
+      </Card>
+
+      <ConfirmDialog
+        open={userToDelete !== null}
+        onOpenChange={(open) => !open && setUserToDelete(null)}
+        title={`Deactivate ${userToDelete?.full_name ?? 'this user'}?`}
+        description="They will no longer be able to sign in and will leave this list."
+        confirmLabel="Deactivate user"
+        onConfirm={confirmDelete}
+        processing={deleting}
+      />
+    </div>
   )
 }
+
+UsersPage.layout = (page: ReactNode) => <MainLayout>{page}</MainLayout>

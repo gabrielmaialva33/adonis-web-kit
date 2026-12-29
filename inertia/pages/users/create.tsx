@@ -1,8 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react'
-import { ArrowLeft } from 'lucide-react'
+import type { FormEvent, ReactNode } from 'react'
 
 import { MainLayout } from '~/layouts'
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '~/components/ui/card'
+import { Card, CardContent, CardFooter } from '~/components/ui/card'
 import { Button } from '~/components/ui/button'
 import { Field } from '~/components/forms/field'
 import { PageHeader } from '~/components/page_header'
@@ -15,34 +15,23 @@ export default function CreateUserPage() {
     password_confirmation: '',
   })
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     post('/users')
   }
 
   return (
-    <MainLayout>
-      <Head title="Create user" />
+    <>
+      <Head title="New user" />
 
       <div className="space-y-6">
         <PageHeader
-          title="Create new user"
-          description="Fill out the form to add a new user."
-          actions={
-            <Link href="/users">
-              <Button variant="outline">
-                <ArrowLeft className="size-4" />
-                Back to users
-              </Button>
-            </Link>
-          }
+          title="New user"
+          description="They can sign in with this email and password right away."
         />
 
         <form onSubmit={handleSubmit}>
           <Card className="max-w-2xl">
-            <CardHeader>
-              <CardTitle>User details</CardTitle>
-            </CardHeader>
             <CardContent className="space-y-5">
               <Field
                 label="Full name"
@@ -85,19 +74,19 @@ export default function CreateUserPage() {
                 required
               />
             </CardContent>
-            <CardFooter className="justify-end gap-2 border-t pt-5">
-              <Link href="/users">
-                <Button variant="outline" type="button">
-                  Cancel
-                </Button>
-              </Link>
-              <Button variant="primary" type="submit" disabled={processing}>
-                {processing ? 'Saving...' : 'Save user'}
+            <CardFooter className="justify-end gap-2 py-4">
+              <Button variant="outline" asChild>
+                <Link href="/users">Cancel</Link>
+              </Button>
+              <Button type="submit" disabled={processing}>
+                {processing ? 'Creating…' : 'Create user'}
               </Button>
             </CardFooter>
           </Card>
         </form>
       </div>
-    </MainLayout>
+    </>
   )
 }
+
+CreateUserPage.layout = (page: ReactNode) => <MainLayout>{page}</MainLayout>

@@ -1,10 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react'
-import { ArrowLeft } from 'lucide-react'
+import type { FormEvent, ReactNode } from 'react'
 
 import { Field } from '~/components/forms/field'
 import { PageHeader } from '~/components/page_header'
 import { Button } from '~/components/ui/button'
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '~/components/ui/card'
+import { Card, CardContent, CardFooter } from '~/components/ui/card'
 import { MainLayout } from '~/layouts'
 import type { User } from '~/types'
 
@@ -17,34 +17,23 @@ export default function EditUserPage({ user }: EditUserPageProps) {
     full_name: user.full_name || '',
   })
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     put(`/users/${user.id}`)
   }
 
   return (
-    <MainLayout>
-      <Head title={`Edit user: ${user.full_name}`} />
+    <>
+      <Head title={`Edit ${user.full_name}`} />
 
       <div className="space-y-6">
         <PageHeader
-          title="Edit user"
-          description="Update the user's editable profile details."
-          actions={
-            <Link href="/users">
-              <Button variant="outline">
-                <ArrowLeft className="size-4" />
-                Back to users
-              </Button>
-            </Link>
-          }
+          title={user.full_name}
+          description="Changes apply in every workspace this person belongs to."
         />
 
         <form onSubmit={handleSubmit}>
           <Card className="max-w-2xl">
-            <CardHeader>
-              <CardTitle>User details</CardTitle>
-            </CardHeader>
             <CardContent className="space-y-5">
               <Field
                 label="Full name"
@@ -65,19 +54,19 @@ export default function EditUserPage({ user }: EditUserPageProps) {
                 readOnly
               />
             </CardContent>
-            <CardFooter className="justify-end gap-2 border-t pt-5">
-              <Link href="/users">
-                <Button variant="outline" type="button">
-                  Cancel
-                </Button>
-              </Link>
-              <Button variant="primary" type="submit" disabled={processing}>
-                {processing ? 'Saving...' : 'Save changes'}
+            <CardFooter className="justify-end gap-2 py-4">
+              <Button variant="outline" asChild>
+                <Link href="/users">Cancel</Link>
+              </Button>
+              <Button type="submit" disabled={processing}>
+                {processing ? 'Saving…' : 'Save changes'}
               </Button>
             </CardFooter>
           </Card>
         </form>
       </div>
-    </MainLayout>
+    </>
   )
 }
+
+EditUserPage.layout = (page: ReactNode) => <MainLayout>{page}</MainLayout>
