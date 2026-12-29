@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
 
+import NotFoundException from '#exceptions/not_found_exception'
 import CreateUserService from '#modules/users/services/create_user_service'
 import EditUserService from '#modules/users/services/edit_user_service'
 import DeleteUserService from '#modules/users/services/delete_user_service'
@@ -27,7 +28,8 @@ export default class InertiaUsersController {
     })
 
     return inertia.render('users/index', {
-      users: users.toJSON(),
+      // Plain data: the server render would otherwise get models with Luxon dates.
+      users: { meta: users.getMeta(), data: users.all().map((user) => user.serialize()) },
       search: search || '',
       sortBy,
       direction,
@@ -50,8 +52,9 @@ export default class InertiaUsersController {
   async edit({ inertia, params }: HttpContext) {
     const getUserService = await app.container.make(GetUserService)
     const user = await getUserService.run(params.id)
+    if (!user) throw new NotFoundException('User not found')
 
-    return inertia.render('users/edit', { user })
+    return inertia.render('users/edit', { user: user.serialize() })
   }
 
   async update({ request, response, params, auth, session }: HttpContext) {
