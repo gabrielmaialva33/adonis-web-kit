@@ -3,11 +3,11 @@ import { useForm, usePage } from '@inertiajs/react'
 import { Loader2, Mail } from 'lucide-react'
 
 import { Field } from '~/components/forms/field'
-import { Alert, AlertContent, AlertDescription } from '~/components/ui/alert'
+import { FormAlert } from '~/components/forms/form_alert'
 import { Button } from '~/components/ui/button'
 
 interface FlashProps {
-  flash?: { success?: string | null }
+  flash?: { success?: string | null; error?: string | null }
 }
 
 export default function ForgotPasswordForm() {
@@ -21,13 +21,8 @@ export default function ForgotPasswordForm() {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      {flash?.success && (
-        <Alert variant="success" appearance="light">
-          <AlertContent>
-            <AlertDescription>{flash.success}</AlertDescription>
-          </AlertContent>
-        </Alert>
-      )}
+      <FormAlert variant="success" message={flash?.success} />
+      <FormAlert message={flash?.error} />
 
       <Field
         label="Email"

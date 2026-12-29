@@ -3,19 +3,20 @@ import { useForm, usePage } from '@inertiajs/react'
 import { Loader2, Lock } from 'lucide-react'
 
 import { Field } from '~/components/forms/field'
-import { Alert, AlertContent, AlertDescription } from '~/components/ui/alert'
+import { FormAlert } from '~/components/forms/form_alert'
 import { Button } from '~/components/ui/button'
 
 interface ResetPasswordFormProps {
   token: string
 }
 
-interface SharedErrors {
+interface SharedProps {
   errors?: Record<string, string>
+  flash?: { error?: string | null }
 }
 
 export default function ResetPasswordForm({ token }: ResetPasswordFormProps) {
-  const { errors: sharedErrors } = usePage().props as SharedErrors
+  const { errors: sharedErrors, flash } = usePage().props as SharedProps
   const { data, setData, post, processing, errors } = useForm({
     token,
     password: '',
@@ -28,24 +29,12 @@ export default function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   }
 
   if (!token) {
-    return (
-      <Alert variant="destructive" appearance="light">
-        <AlertContent>
-          <AlertDescription>The password reset link is missing its token.</AlertDescription>
-        </AlertContent>
-      </Alert>
-    )
+    return <FormAlert message="This reset link is missing its token. Request a new one." />
   }
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      {sharedErrors?.general && (
-        <Alert variant="destructive" appearance="light">
-          <AlertContent>
-            <AlertDescription>{sharedErrors.general}</AlertDescription>
-          </AlertContent>
-        </Alert>
-      )}
+      <FormAlert message={sharedErrors?.general ?? flash?.error} />
 
       <Field
         label="New password"

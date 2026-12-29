@@ -1,11 +1,18 @@
 import { FormEvent } from 'react'
-import { Link, useForm } from '@inertiajs/react'
+import { Link, useForm, usePage } from '@inertiajs/react'
 import { Loader2, Mail, Lock } from 'lucide-react'
 
 import { Button } from '~/components/ui/button'
 import { Field } from '~/components/forms/field'
+import { FormAlert } from '~/components/forms/form_alert'
+
+interface SharedProps {
+  errors?: Record<string, string>
+  flash?: { success?: string | null; error?: string | null }
+}
 
 export function LoginForm() {
+  const { errors: sharedErrors, flash } = usePage().props as SharedProps
   const { data, setData, post, processing, errors } = useForm({
     uid: '',
     password: '',
@@ -18,8 +25,11 @@ export function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <FormAlert variant="success" message={flash?.success} />
+      <FormAlert message={sharedErrors?.general ?? flash?.error} />
+
       <Field
-        label="Email or Username"
+        label="Email or username"
         id="uid"
         type="text"
         name="uid"
