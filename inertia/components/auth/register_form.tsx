@@ -6,11 +6,16 @@ import { Button } from '~/components/ui/button'
 import { Field } from '~/components/forms/field'
 import { FormAlert } from '~/components/forms/form_alert'
 
-export function RegisterForm() {
+interface RegisterFormProps {
+  /** Filled in for someone who comes from an invitation. */
+  email?: string
+}
+
+export function RegisterForm({ email = '' }: RegisterFormProps) {
   const { errors: sharedErrors } = usePage().props as { errors?: Record<string, string> }
   const { data, setData, post, processing, errors } = useForm({
     full_name: '',
-    email: '',
+    email,
     username: '',
     password: '',
     password_confirmation: '',

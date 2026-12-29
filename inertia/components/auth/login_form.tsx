@@ -11,10 +11,15 @@ interface SharedProps {
   flash?: { success?: string | null; error?: string | null }
 }
 
-export function LoginForm() {
+interface LoginFormProps {
+  /** Filled in for someone who comes from an invitation. */
+  email?: string
+}
+
+export function LoginForm({ email = '' }: LoginFormProps) {
   const { errors: sharedErrors, flash } = usePage().props as SharedProps
   const { data, setData, post, processing, errors } = useForm({
-    uid: '',
+    uid: email,
     password: '',
   })
 

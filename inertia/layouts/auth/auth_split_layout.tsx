@@ -17,7 +17,7 @@ interface AuthSplitLayoutProps {
   panelDescription: string
   features: Feature[]
   children: ReactNode
-  footer: ReactNode
+  footer?: ReactNode
 }
 
 /** Signed-out forms, with a panel beside them on wide screens that says what the kit handles. */
@@ -42,7 +42,7 @@ export function AuthSplitLayout({
           <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
           <p className="mt-2 text-pretty text-muted-foreground">{subtitle}</p>
           <div className="mt-8">{children}</div>
-          <p className="mt-6 text-center text-sm">{footer}</p>
+          {footer && <p className="mt-6 text-center text-sm">{footer}</p>}
         </main>
       </div>
 

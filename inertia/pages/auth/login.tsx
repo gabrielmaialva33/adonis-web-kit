@@ -5,7 +5,7 @@ import { LoginForm } from '~/components/auth'
 import { useApp } from '~/hooks/use_app'
 import { AuthSplitLayout } from '~/layouts/auth/auth_split_layout'
 
-export default function LoginPage() {
+export default function LoginPage({ email }: { email?: string }) {
   const application = useApp()
 
   return (
@@ -42,7 +42,7 @@ export default function LoginPage() {
           </>
         }
       >
-        <LoginForm />
+        <LoginForm email={email} />
       </AuthSplitLayout>
     </>
   )
