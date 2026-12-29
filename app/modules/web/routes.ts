@@ -6,6 +6,7 @@ import { middleware } from '#start/kernel'
 import {
   authThrottle,
   authIpThrottle,
+  invitationThrottle,
   passwordResetRequestThrottle,
   passwordResetThrottle,
 } from '#start/limiter'
@@ -15,6 +16,7 @@ const InertiaDashboardController = () => import('#modules/web/controllers/dashbo
 const InertiaUsersController = () => import('#modules/web/controllers/users_controller')
 const InertiaFilesController = () => import('#modules/web/controllers/files_controller')
 const InertiaTenantController = () => import('#modules/web/controllers/tenant_controller')
+const InertiaMembersController = () => import('#modules/web/controllers/members_controller')
 const InertiaRolesController = () => import('#modules/web/controllers/roles_controller')
 const InertiaPermissionsController = () => import('#modules/web/controllers/permissions_controller')
 const InertiaSettingsController = () => import('#modules/web/controllers/settings_controller')
@@ -180,6 +182,30 @@ router
           resourceIdParam: 'id',
         }),
       ])
+
+    // The person's role in the workspace decides what they can do here.
+    router
+      .group(() => {
+        router.get('/', [InertiaMembersController, 'index']).as('members.index')
+        router
+          .put('/:id', [InertiaMembersController, 'update'])
+          .where('id', /^[0-9]+$/)
+          .as('members.update')
+        router
+          .delete('/:id', [InertiaMembersController, 'destroy'])
+          .where('id', /^[0-9]+$/)
+          .as('members.destroy')
+        router
+          .post('/invitations', [InertiaMembersController, 'invite'])
+          .as('members.invitations.create')
+          .use(invitationThrottle)
+        router
+          .delete('/invitations/:id', [InertiaMembersController, 'revokeInvitation'])
+          .where('id', /^[0-9]+$/)
+          .as('members.invitations.destroy')
+      })
+      .prefix('/members')
+      .use(middleware.tenant({ required: true }))
 
     router
       .get('/roles', [InertiaRolesController, 'index'])
