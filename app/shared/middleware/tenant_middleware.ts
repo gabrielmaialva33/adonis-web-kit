@@ -3,6 +3,7 @@ import type { NextFn } from '@adonisjs/core/types/http'
 
 import BadRequestException from '#exceptions/bad_request_exception'
 import ForbiddenException from '#exceptions/forbidden_exception'
+import { isPageRequest } from '#shared/http/page_request'
 
 type TenantMiddlewareOptions = {
   required?: boolean
@@ -29,15 +30,17 @@ export default class TenantMiddleware {
         .where('tenants.is_active', true)
         .first()
 
-      if (!tenant) {
+      if (tenant) {
+        ctx.tenant = { id: tenant.id }
+        return next()
+      }
+
+      if (!this.isOutdatedPageSession(ctx)) {
         const message =
           ctx.i18n?.t('errors.permission_denied') ||
           'The requested tenant is inactive or inaccessible'
         throw new ForbiddenException(message)
       }
-
-      ctx.tenant = { id: tenant.id }
-      return next()
     }
 
     const firstTenant = await user
@@ -47,13 +50,35 @@ export default class TenantMiddleware {
       .orderBy('tenants.id', 'asc')
       .first()
 
+    if (requestedTenantId !== null) {
+      await ctx.auth.use('jwt').generate(user, firstTenant ? { tenantId: firstTenant.id } : {})
+    }
+
     if (firstTenant) {
       ctx.tenant = { id: firstTenant.id }
     } else if (options.required) {
+      if (isPageRequest(ctx) && ctx.request.method() === 'GET') {
+        ctx.session.flash('error', 'You need a workspace to open this page.')
+        return ctx.response.redirect().toPath('/settings?tab=workspaces')
+      }
       throw new BadRequestException('An active tenant is required for this operation')
     }
 
     return next()
+  }
+
+  /**
+   * Someone removed from the workspace they had open still carries it in the
+   * cookie. Opening a page moves them to another workspace; any other request
+   * is refused, so nothing is ever written to a workspace nobody chose.
+   */
+  private isOutdatedPageSession(ctx: HttpContext): boolean {
+    return (
+      isPageRequest(ctx) &&
+      ctx.request.method() === 'GET' &&
+      ctx.request.header('x-tenant-id') === undefined &&
+      ctx.request.header('authorization') === undefined
+    )
   }
 
   private resolveRequestedTenantId(ctx: HttpContext): number | null {
