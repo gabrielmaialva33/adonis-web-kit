@@ -18,6 +18,7 @@
   },
   "include": [
     "app/**/*.ts",
+    "commands/**/*.ts",
     "config/**/*.ts",
     "database/**/*.ts",
     "start/**/*.ts",

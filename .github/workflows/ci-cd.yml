@@ -105,6 +105,9 @@ jobs:
           done
           exit 1
 
+      - name: Check that the app commands are in the build
+        run: docker compose exec -T app node ace.js user:promote smoke@example.com
+
       - name: Show logs
         if: failure()
         run: docker compose logs --no-color
